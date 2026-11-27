@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { BUY_AMOUNTS_CENTS, buy, formatDate, formatMoney, gameDate, priceOn, readPractice, savePractice, type Practice, type Series } from "@/lib/practice";
+import { BUY_AMOUNTS_CENTS, buy, formatDate, formatMoney, gameDate, newPractice, priceOn, readPractice, savePractice, type Practice, type Series } from "@/lib/practice";
+
+// A finished run can't take new buys, so buying from it starts a fresh run instead.
+const current = (saved: Practice) => (saved.finished ? newPractice() : saved);
 import { loadPrices } from "@/lib/price-client";
 
 // "Practice buying" on a result card: not real money, real past prices, saved on this device.
@@ -14,12 +17,14 @@ export default function PracticeBuy({ ticker, company, onBought }: { ticker: str
   const [bought, setBought] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [freshRun, setFreshRun] = useState(false);
 
   async function open() {
     setLoading(true); setError("");
     try {
       const points = await loadPrices(ticker);
-      setSeries(points); setGame(readPractice(localStorage));
+      const saved = readPractice(localStorage);
+      setSeries(points); setGame(current(saved)); setFreshRun(Boolean(saved.finished));
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : "Practice mode needs browser storage, which is blocked here.");
     } finally { setLoading(false); }
@@ -66,13 +71,14 @@ export default function PracticeBuy({ ticker, company, onBought }: { ticker: str
       </div>
     </fieldset>
     <p className="mt-3 font-mono text-xs">Cash: {formatMoney(game.cashCents)}</p>
+    {freshRun && <p className="mt-2 text-sm text-faded">Your last practice run is finished. Buying starts a new run with $100.</p>}
     {error && <p role="status" className="mt-2 font-mono text-xs">{error}</p>}
     <div className="mt-3 flex flex-wrap gap-3">
       <button type="button" disabled={!canAfford || !price} onClick={() => {
         try {
-          const next = buy(readPractice(localStorage), { ticker, company }, amount, series);
+          const next = buy(current(readPractice(localStorage)), { ticker, company }, amount, series);
           savePractice(localStorage, next);
-          setGame(next); setBought(amount); setError("");
+          setGame(next); setBought(amount); setError(""); setFreshRun(false);
           onBought?.(next);
         } catch (e) { setError(e instanceof Error ? e.message : "Could not save this practice buy."); }
       }} className="rounded-sm bg-ink px-4 py-2 font-mono text-xs uppercase tracking-widest text-paper disabled:opacity-40">

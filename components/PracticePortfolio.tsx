@@ -52,6 +52,8 @@ export default function PracticePortfolio() {
   const report = ended ? finalReport(game, prices) : null;
   const hasActivity = game.holdings.length > 0 || (game.sold?.length ?? 0) > 0;
   const endRun = () => update(finishRun(game));
+  // Reaching the latest real prices finishes the run, the same as "End run".
+  const settle = (next: Practice) => (latest && !canAdvance(next, latest) ? finishRun(next) : next);
   const playAgain = () => update(newPractice(), "Started a new practice run.");
 
   return <main className="min-h-screen bg-paper px-5 py-10 text-ink"><div className="mx-auto max-w-3xl space-y-6">
@@ -73,11 +75,11 @@ export default function PracticePortfolio() {
           </p>
         </div>
         {!ended && <div className="flex flex-wrap items-center gap-2">
-          <button type="button" disabled={!game.holdings.length || !pricesReady} onClick={() => update(nextDay(game))}
+          <button type="button" disabled={!game.holdings.length || !pricesReady} onClick={() => update(settle(nextDay(game)))}
             className="rounded-sm bg-ink px-5 py-3 font-mono text-sm text-paper disabled:opacity-40">
             Next day →
           </button>
-          <button type="button" disabled={!game.holdings.length || !pricesReady} onClick={() => update(advanceBy(game, 5, latest))}
+          <button type="button" disabled={!game.holdings.length || !pricesReady} onClick={() => update(settle(advanceBy(game, 5, latest)))}
             className="rounded-sm border border-ink/30 px-4 py-3 font-mono text-sm hover:border-ink disabled:opacity-40">
             Skip a week →→
           </button>
