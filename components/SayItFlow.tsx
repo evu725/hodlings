@@ -281,7 +281,7 @@ export default function SayItFlow() {
         <Link href="/saved" className="inline-block underline underline-offset-4">Saved discoveries</Link>
         {!!emailBrands.length && <p>{emailBrands.length} reviewed Gmail {emailBrands.length === 1 ? "brand" : "brands"} included. <button type="button" disabled={busy || listening} onClick={() => { changeEmailBrands([]); setReviewing(true); }} className="underline disabled:opacity-40">Clear</button></p>}
         {catalogSource && <p>{catalogSource === "live" ? "● Live True Markets catalog · refreshes every 60s" : catalogSource === "fallback" ? "Saved catalog · live connection unavailable" : "Catalog connection unavailable"}</p>}
-        <p>Reviewed input may be sent to Grok. Educational discovery, not investment advice.</p>
+        <p>Reviewed input may be sent to Grok, and words from it to Wikidata to look up brand owners. Educational discovery, not investment advice.</p>
       </footer>
       <TickerStrip symbols={symbols} />
       <GmailFloatingButton disabled={busy || listening} onNavigate={saveDraft} />

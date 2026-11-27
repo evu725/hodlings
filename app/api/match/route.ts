@@ -1,8 +1,6 @@
-import brands from "@/data/brands.json";
+import { findBrandsInText } from "@/lib/brand-resolver";
 import { getCatalog } from "@/lib/catalog";
 import type { Asset, MatchRequest, MatchResponse } from "@/lib/types";
-
-type BrandHint = { brand: string; parent: string; symbol: string | null };
 
 type ModelMatch = { symbol: string; why: string };
 type ModelUnavailable = { brand: string; parent: string };
@@ -15,47 +13,27 @@ function jsonError(message: string, status: number) {
   return Response.json({ error: message }, { status });
 }
 
-function escapeRegExp(value: string) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function brandPattern(brand: string) {
-  return new RegExp(
-    `(?<![A-Za-z0-9])${escapeRegExp(brand)}(?![A-Za-z0-9])`,
-    "i",
-  );
-}
-
-function matchLocal(text: string): ModelResult {
-  const hints = [...(brands as BrandHint[])].sort(
-    (a, b) => b.brand.length - a.brand.length,
-  );
-
+// Brands -> companies via the live catalog and Wikidata (see lib/brand-resolver.ts).
+async function matchLocal(text: string): Promise<ModelResult> {
   const matches: ModelMatch[] = [];
   const unavailable: ModelUnavailable[] = [];
-  const seenBrands = new Set<string>();
-
-  for (const hint of hints) {
-    if (!brandPattern(hint.brand).test(text)) continue;
-
-    const key = hint.brand.toLowerCase();
-    if (seenBrands.has(key)) continue;
-    seenBrands.add(key);
-
-    if (hint.symbol) {
+  for (const found of await findBrandsInText(text)) {
+    if (found.symbol) {
       matches.push({
-        symbol: hint.symbol,
-        why: `${hint.brand} is ${hint.parent}`,
+        symbol: found.symbol,
+        why: normalizeWhy(found.brand, found.parent),
       });
     } else {
-      unavailable.push({
-        brand: hint.brand,
-        parent: hint.parent,
-      });
+      unavailable.push({ brand: found.brand, parent: found.parent });
     }
   }
-
   return { matches, unavailable };
+}
+
+function normalizeWhy(brand: string, parent: string): string {
+  const a = brand.toLowerCase(), b = parent.toLowerCase();
+  if (a === b) return `${brand} is a publicly traded company`;
+  return b.startsWith(a) ? `${parent} is the company behind ${brand}` : `${brand} is owned by ${parent}`;
 }
 
 async function catalogPromptList(): Promise<string> {
@@ -63,16 +41,6 @@ async function catalogPromptList(): Promise<string> {
 
   return catalog
     .map((asset) => `${asset.symbol} — ${asset.name}`)
-    .join("\n");
-}
-
-function brandHintList(): string {
-  return (brands as BrandHint[])
-    .map((hint) =>
-      hint.symbol
-        ? `${hint.brand} → ${hint.parent} (${hint.symbol})`
-        : `${hint.brand} → ${hint.parent} (not in catalog)`,
-    )
     .join("\n");
 }
 
@@ -144,9 +112,6 @@ async function matchWithGrok(text: string): Promise<ModelResult> {
 Use ONLY these catalog symbols (symbol — name). Never invent symbols:
 ${catalogList}
 
-Brand hints (prefer these mappings when they appear):
-${brandHintList()}
-
 Return JSON only with this shape:
 {"matches":[{"symbol":"NVDA","why":"short reason"}],"unavailable":[{"brand":"Nike","parent":"Nike"}]}
 
@@ -217,7 +182,7 @@ export async function POST(request: Request) {
     }
 
     let source: MatchResponse["source"] = "local";
-    let result: ModelResult = matchLocal(text);
+    let result: ModelResult | null = null;
 
     if (process.env.XAI_API_KEY) {
       try {
@@ -225,10 +190,10 @@ export async function POST(request: Request) {
         source = "grok";
       } catch {
         // Fall back to local brand matching if Grok fails.
-        result = matchLocal(text);
         source = "local";
       }
     }
+    result ??= await matchLocal(text);
 
     const response = await applyGuardrail(result, source);
 
