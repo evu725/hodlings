@@ -90,6 +90,39 @@ export function canAdvance(game: Practice, latestDate: string): boolean {
 }
 export const nextDay = (game: Practice): Practice => ({ ...game, day: game.day + 1 });
 
+/** Weekdays from `from` to `to` (0 if `to` isn't later). */
+export function weekdaysBetween(from: string, to: string): number {
+  let count = 0;
+  for (let date = from; date < to; date = addWeekdays(date, 1)) count++;
+  return count;
+}
+/** Total days in this run: from the start to the latest real close. */
+export const totalDays = (game: Practice, latestDate: string) => weekdaysBetween(game.startDate, latestDate);
+/** Jump ahead up to `days` weekdays, stopping at the latest real close. */
+export function advanceBy(game: Practice, days: number, latestDate: string): Practice {
+  return { ...game, day: Math.min(game.day + Math.max(0, days), Math.max(game.day, totalDays(game, latestDate))) };
+}
+
+export type PickResult = { ticker: string; company: string; changePct: number };
+/** End-of-run summary: best and worst of what's still held, plus a plain-English lesson. */
+export function finalReport(game: Practice, prices: Record<string, Series | undefined>) {
+  const date = gameDate(game);
+  const picks: PickResult[] = game.holdings
+    .map(h => ({ ticker: h.ticker, company: h.company, changePct: valueCents(h, prices[h.ticker], date) / investedCents(h) - 1 }))
+    .sort((a, b) => b.changePct - a.changePct);
+  const ups = picks.filter(p => p.changePct > 0).length, downs = picks.filter(p => p.changePct < 0).length;
+  const lesson = !picks.length
+    ? "You weren't holding anything at the end. Selling early locks in your result, good or bad."
+    : picks.length === 1
+      ? "With only one company, your whole result rode on it. Spreading money across a few companies makes any one bad day hurt less."
+      : ups && downs
+        ? "Some picks went up while others fell. Spreading your money out smoothed the ride."
+        : ups
+          ? "Everything you held went up this time. That doesn't always happen, so it's worth trying another run."
+          : "Everything you held fell this time. That happens. Real investing plays out over years, not a few months.";
+  return { ...summary(game, prices), picks, best: picks[0], worst: picks.length > 1 ? picks.at(-1) : undefined, lesson };
+}
+
 export function summary(game: Practice, prices: Record<string, Series | undefined>) {
   const date = gameDate(game);
   const investedValue = game.holdings.reduce((sum, h) => sum + valueCents(h, prices[h.ticker], date), 0);

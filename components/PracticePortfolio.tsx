@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { canAdvance, formatDate, formatMoney, formatPct, gameDate, holdingHistory, investedCents, moveOn, newPractice, nextDay, priceOn, readPractice, savePractice, sellAll, START_CENTS, summary, tipFor, valueCents, type Practice, type Series } from "@/lib/practice";
+import { advanceBy, canAdvance, finalReport, formatDate, formatMoney, formatPct, gameDate, holdingHistory, investedCents, moveOn, newPractice, nextDay, priceOn, readPractice, savePractice, sellAll, START_CENTS, summary, tipFor, totalDays, valueCents, type Practice, type Series } from "@/lib/practice";
 import HoldingChart from "./HoldingChart";
 import PracticeAddCompany from "./PracticeAddCompany";
 import { loadPrices } from "@/lib/price-client";
@@ -47,6 +47,9 @@ export default function PracticePortfolio() {
   const latest = Object.values(prices).map(s => s.at(-1)?.date ?? "").sort().at(-1) ?? "";
   const pricesReady = game.holdings.every(h => prices[h.ticker]);
   const atEnd = Boolean(latest) && pricesReady && !canAdvance(game, latest);
+  const total = latest ? totalDays(game, latest) : 0;
+  const report = atEnd ? finalReport(game, prices) : null;
+  const playAgain = () => update(newPractice(), "Started a new practice run.");
 
   return <main className="min-h-screen bg-paper px-5 py-10 text-ink"><div className="mx-auto max-w-3xl space-y-6">
     <Link href="/" className="font-mono text-sm underline">← Back to discovery</Link>
@@ -59,21 +62,51 @@ export default function PracticePortfolio() {
     <section className="rounded-sm border border-rule bg-card p-5" aria-labelledby="totals">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p id="totals" className="font-mono text-xs uppercase tracking-[0.2em] text-faded">Day {game.day} · {formatDate(date)}</p>
+          <p id="totals" className="font-mono text-xs uppercase tracking-[0.2em] text-faded">Day {game.day}{total ? ` of ${total}` : ""} · {formatDate(date)}</p>
           <p className="mt-1 font-serif text-4xl">{formatMoney(totalCents)}</p>
           <p className="mt-1 font-mono text-sm">
             <span className={`rounded-full px-2 py-0.5 ${changeCents >= 0 ? up : down}`}>{formatPct(changePct)}</span>
             {" "}{changeCents >= 0 ? "+" : ""}{formatMoney(changeCents)} since you started
           </p>
         </div>
-        <button type="button" disabled={!game.holdings.length || !pricesReady || atEnd} onClick={() => update(nextDay(game))}
-          className="rounded-sm bg-ink px-5 py-3 font-mono text-sm text-paper disabled:opacity-40">
-          Next day →
-        </button>
+        {!atEnd && <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={!game.holdings.length || !pricesReady} onClick={() => update(nextDay(game))}
+            className="rounded-sm bg-ink px-5 py-3 font-mono text-sm text-paper disabled:opacity-40">
+            Next day →
+          </button>
+          <button type="button" disabled={!game.holdings.length || !pricesReady} onClick={() => update(advanceBy(game, 5, latest))}
+            className="rounded-sm border border-ink/30 px-4 py-3 font-mono text-sm hover:border-ink disabled:opacity-40">
+            Skip a week →→
+          </button>
+        </div>}
       </div>
+      {total > 0 && <div className="mt-4">
+        <div className="h-2 w-full overflow-hidden rounded-full bg-paper" role="progressbar" aria-label="Practice run progress"
+          aria-valuemin={0} aria-valuemax={total} aria-valuenow={game.day} aria-valuetext={`Day ${game.day} of ${total}`}>
+          <div className="h-full rounded-full bg-ink transition-[width]" style={{ width: `${Math.min(100, (game.day / total) * 100)}%` }} />
+        </div>
+        <p className="mt-1 text-right font-mono text-[11px] text-faded">Ends {formatDate(latest)}, the latest real prices</p>
+      </div>}
       <p className="mt-3 font-mono text-xs text-faded">Pretend cash: {formatMoney(game.cashCents)}</p>
-      {atEnd && <p className="mt-3 rounded-sm bg-sage p-3 text-sm text-sage-ink">You&rsquo;ve caught up to the latest real prices. Over these {game.day} trading days, your practice portfolio went {formatPct(changePct)} ({changeCents >= 0 ? "+" : ""}{formatMoney(changeCents)}).</p>}
+      {!game.holdings.length && game.day > 0 && <p className="mt-3 text-sm">You&rsquo;ve sold everything. Buy another company below to keep going, or <button type="button" className="underline" onClick={playAgain}>play again</button>.</p>}
     </section>
+
+    {report && <section aria-labelledby="run-complete" className="rounded-sm border border-ink bg-card p-5">
+      <h2 id="run-complete" className="font-serif text-3xl">🏁 Practice run complete</h2>
+      <p className="mt-1 font-mono text-xs text-faded">{formatDate(game.startDate)} → {formatDate(date)} · {game.day} trading days</p>
+      <p className="mt-4 text-lg">
+        You turned {formatMoney(START_CENTS)} into <strong>{formatMoney(report.totalCents)}</strong>{" "}
+        <span className={`rounded-full px-2 py-0.5 font-mono text-sm ${report.changeCents >= 0 ? up : down}`}>{formatPct(report.changePct)}</span>
+      </p>
+      {report.best && <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 font-mono text-sm">
+        <dt className="text-faded">{report.worst ? "Best pick" : "Your pick"}</dt>
+        <dd>{report.best.company} <span className={`rounded-full px-2 py-0.5 text-xs ${report.best.changePct >= 0 ? up : down}`}>{formatPct(report.best.changePct)}</span></dd>
+        {report.worst && <><dt className="text-faded">Worst pick</dt>
+        <dd>{report.worst.company} <span className={`rounded-full px-2 py-0.5 text-xs ${report.worst.changePct >= 0 ? up : down}`}>{formatPct(report.worst.changePct)}</span></dd></>}
+      </dl>}
+      <p className="mt-4 text-sm">💡 {report.lesson}</p>
+      <button type="button" onClick={playAgain} className="mt-5 rounded-sm bg-ink px-5 py-3 font-mono text-sm text-paper">Play again</button>
+    </section>}
 
     <p className="rounded-sm border-l-4 border-sage bg-card p-4 text-sm">💡 {tipFor(game.day)}</p>
     <p role="status" aria-live="polite" className="font-mono text-sm">{error || note}</p>

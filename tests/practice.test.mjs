@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newPractice, addWeekdays, gameDate, priceOn, moveOn, buy, sellAll, nextDay, canAdvance, summary, holdingHistory, investedCents, readPractice, savePractice, formatMoney, formatPct, START_CENTS } from '../lib/practice.ts';
+import { newPractice, addWeekdays, gameDate, priceOn, moveOn, buy, sellAll, nextDay, canAdvance, summary, holdingHistory, investedCents, weekdaysBetween, totalDays, advanceBy, finalReport, readPractice, savePractice, formatMoney, formatPct, START_CENTS } from '../lib/practice.ts';
 
 const spotify = { ticker: 'SPOT', company: 'Spotify Technology' };
 // Real-looking closes: Mon Oct 6 .. Fri Oct 10, 2025 (no weekend rows)
@@ -80,4 +80,26 @@ test('money and percent format for beginners', () => {
   assert.equal(formatMoney(-27), '−$0.27');
   assert.equal(formatPct(0.042), '▲ +4.2%');
   assert.equal(formatPct(-0.015), '▼ −1.5%');
+});
+
+test('a run has a known length and skipping ahead stops at the latest close', () => {
+  assert.equal(weekdaysBetween('2025-10-06', '2025-10-13'), 5);
+  assert.equal(weekdaysBetween('2025-10-10', '2025-10-10'), 0);
+  assert.equal(totalDays(game, '2025-10-10'), 4);
+  assert.equal(advanceBy(game, 5, '2025-10-10').day, 4, 'a week skip stops at the end');
+  assert.equal(advanceBy({ ...game, day: 1 }, 2, '2025-10-10').day, 3);
+  assert.equal(advanceBy({ ...game, day: 4 }, 5, '2025-10-10').day, 4);
+});
+test('the final report names best and worst picks with a fitting lesson', () => {
+  const NFLX = [{ date: '2025-10-06', close: 100, adj: 100 }, { date: '2025-10-10', close: 80, adj: 80 }];
+  let g = buy(buy(game, spotify, 1000, SPOT), { ticker: 'NFLX', company: 'Netflix' }, 1000, NFLX);
+  g = advanceBy(g, 5, '2025-10-10'); // SPOT 400 -> 405.9 (+1.5%), NFLX 100 -> 80 (-20%)
+  const report = finalReport(g, { SPOT, NFLX });
+  assert.equal(report.best.ticker, 'SPOT');
+  assert.equal(report.worst.ticker, 'NFLX');
+  assert.ok(Math.abs(report.worst.changePct + 0.2) < 1e-9);
+  assert.match(report.lesson, /Some picks went up while others fell/);
+  assert.equal(finalReport(game, {}).best, undefined);
+  assert.match(finalReport(game, {}).lesson, /weren't holding anything/);
+  assert.match(finalReport(buy(game, spotify, 1000, SPOT), { SPOT }).lesson, /only one company/);
 });
