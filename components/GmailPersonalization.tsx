@@ -45,19 +45,27 @@ export default function GmailPersonalization({ onBrandsChange, onBeforeConnect, 
   }
   return (
     <div className="text-ink">
-      <div className="mx-auto max-w-3xl space-y-6">
+      <div className="mx-auto max-w-3xl space-y-8">
         {!onBrandsChange && <Link href="/discover" className="block w-fit text-sm underline">← Discover with your voice</Link>}
         {!onBrandsChange && <header className="space-y-3">
           <p className="text-sm font-semibold text-ink">Hodlings · Your everyday brands</p>
           <h1 className="text-4xl font-semibold">Discover brands from your receipts</h1>
           <p className="text-lg text-faded">Turn familiar purchases and subscriptions into companies to explore. You choose which brands to use.</p>
         </header>}
-        <section aria-labelledby="privacy" className="rounded-2xl border border-rule bg-card p-6 space-y-4">
+        <section aria-labelledby="privacy" className="rounded-3xl border border-rule bg-card p-6 space-y-5 leading-relaxed shadow-[0_10px_40px_rgb(63_46_39/0.06)] sm:p-8">
           <h2 id="privacy" className="text-xl font-semibold">Your email, your choice</h2>
-          <p>When you choose Scan receipt emails, we search the last 90 days and read only the sender and subject line of up to 50 receipt, invoice, order confirmation, or subscription renewal emails. Message bodies and attachments are never downloaded.</p>
-          <p>Google grants read-only mailbox access; it cannot limit this permission to receipts. Subject lines are matched against the live stock catalog on our server only. Company sender names (like “spotify” from spotify.com) may be looked up on Wikidata, a public database, to find the parent company; personal email addresses are never looked up. Nothing is sent to AI or saved. Only detected brands and counts appear here.</p>
-          <p>Nothing affects discovery until you review and select brands. Approved brand names may be sent to Grok by the existing discovery service. No email text is sent.</p>
-          <p className="text-sm text-faded">The connection lasts up to 55 minutes. You can disconnect at any time. Closing this page does not revoke Google permission.</p>
+          <p>We only look at the <strong className="font-semibold">sender and subject line</strong> of recent receipt emails, never the message itself. Nothing is saved, and you pick which brands to use.</p>
+          <details className="group text-sm text-faded">
+            <summary className="w-fit cursor-pointer list-none underline underline-offset-4 hover:text-ink">How it works in detail<span aria-hidden="true" className="ml-1 inline-block transition-transform group-open:rotate-180">⌄</span></summary>
+            <div className="mt-3 space-y-3">
+            <p>When you choose Scan receipt emails, we search the last 90 days and read only the sender and subject line of up to 50 receipt, invoice, order confirmation, or subscription renewal emails. Message bodies and attachments are never downloaded.</p>
+            <p>Google grants read-only mailbox access; it cannot limit this permission to receipts. Subject lines are matched against the live stock catalog on our server only. Company sender names (like “spotify” from spotify.com) may be looked up on Wikidata, a public database, to find the parent company; personal email addresses are never looked up. Nothing is sent to AI or saved. Only detected brands and counts appear here.</p>
+            <p>Nothing affects discovery until you review and select brands. Approved brand names may be sent to Grok by the existing discovery service. No email text is sent.</p>
+            <p className="text-sm text-faded">The connection lasts up to 55 minutes. You can disconnect at any time. Closing this page does not revoke Google permission.</p>
+            <p className="text-sm text-faded">Brands you add stay in this browser tab for up to 55 minutes. Clear them from the homepage or disconnect here at any time.</p>
+            </div>
+          </details>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-rule pt-5">
           {!status && <p>Checking connection…</p>}
           {status && !status.configured && <p role="status" className="rounded-sm bg-blush p-3">Gmail needs setup before connecting. Your developer can follow <code>docs/gmail.md</code> to add the Google app settings.</p>}
           {status?.configured && !status.connected && <button className={button} disabled={busy || disabled} onClick={() => run(async () => {
@@ -79,17 +87,18 @@ export default function GmailPersonalization({ onBrandsChange, onBeforeConnect, 
               setNotice(data.revoked ? "Disconnected. Your reviewed brands have been cleared." : "Disconnected locally. Google could not confirm revocation; remove Hodlings from your Google account using the link below.");
             })}>Disconnect and clear</button>
           </div>}
-          <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer" className="inline-block text-sm underline">Manage or remove Google account access</a>
+          <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer" className="w-fit text-sm text-faded underline underline-offset-4 hover:text-ink">Manage or remove Google account access</a>
+          </div>
         </section>
-        <p role="status" aria-live="polite">{notice}</p>
-        {scan && <section className="rounded-2xl border border-rule bg-card p-6 space-y-4">
+        <p role="status" aria-live="polite" className="empty:sr-only">{notice}</p>
+        {scan && <section className="rounded-3xl border border-rule bg-card p-6 space-y-5 leading-relaxed shadow-[0_10px_40px_rgb(63_46_39/0.06)] sm:p-8">
           <h2 className="text-xl font-semibold">Review detected brands</h2>
           <p>Checked the senders and subjects of {scan.scannedCount} receipt emails from the last {scan.windowDays} days.{scan.truncated ? " More receipts exist; this scan covers only the first 50 results." : ""}</p>
           <p className="text-sm text-faded">A mention can be mistaken or promotional. Counts represent matching messages, not verified purchases or spending.</p>
           {!scan.signals.length && <p>No companies were recognized in these receipt emails. You can still use the main brand discovery flow.</p>}
-          <fieldset className="space-y-2" disabled={busy || disabled}>
-            <legend className="mb-2 font-medium">Select brands to explore</legend>
-            {scan.signals.map(signal => <label key={signal.brand} className="flex items-center gap-3 rounded-lg border border-rule p-3">
+          <fieldset className="space-y-3 pt-1" disabled={busy || disabled}>
+            <legend className="mb-3 font-medium">Select brands to explore</legend>
+            {scan.signals.map(signal => <label key={signal.brand} className="flex cursor-pointer items-center gap-3 rounded-xl border border-rule px-4 py-3 hover:bg-paper">
               <input type="checkbox" checked={selected.includes(signal.brand)} onChange={event => {
                 setResults(null);
                 onBrandsChange?.([]);
