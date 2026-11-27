@@ -73,16 +73,15 @@ export default function SayItFlow() {
           <span className="block italic text-accent">Now see which ones you can own.</span>
         </h1>
 
-        {phase === "idle" && <figure className="hidden lg:col-start-1 lg:row-start-2 lg:mt-5 lg:block">
-          <figcaption className="text-sm text-faded">For example:</figcaption>
-          <ul className="mt-2.5 space-y-1.5">
+        {phase === "idle" && <div className="hidden lg:col-start-1 lg:row-start-2 lg:mt-6 lg:block">
+          <ul aria-label="Examples of brands and the companies that own them" className="space-y-1.5">
             {EXAMPLE_OWNERS.map(([brand, relation, company, hint]) => <li key={brand} className="flex items-center gap-3 text-base">
               <span className="w-36 whitespace-nowrap rounded-full border border-rule bg-card/60 px-4 py-1 text-center">{brand}</span>
               <span aria-hidden="true" className="text-faded">→</span>
               <span>{relation} <strong className="font-semibold">{company}</strong>{hint && <span className="text-faded">, {hint}</span>}</span>
             </li>)}
           </ul>
-        </figure>}
+        </div>}
 
         {phase !== "results" && (<div className={`mt-[clamp(1rem,3vh,2rem)] flex w-full max-w-xl flex-col items-center rounded-3xl bg-card text-center px-6 py-[clamp(1rem,2.5vh,2rem)] shadow-[0_10px_40px_rgb(63_46_39/0.08)] sm:px-10 ${phase === "idle" ? "lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-0 lg:self-center lg:justify-self-end" : ""}`}>
           <div className="mt-[14px] flex flex-col items-center gap-[calc(0.5vh+12px)]">
