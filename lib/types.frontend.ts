@@ -3,8 +3,10 @@
 
 export type MatchedAsset = {
   brand: string; // what the user said, e.g. "Roblox"
-  symbol: string; // e.g. "RBLX"
-  company: string; // e.g. "Roblox Corporation"
+  symbol: string; // catalog token code, e.g. "SPOTX"
+  ticker: string; // real stock ticker, e.g. "SPOT"
+  company: string; // friendly company name, e.g. "Spotify Technology"
+  version: string; // which tokenized version, e.g. "xStock on Solana"
   issuer: string; // e.g. "Robinhood chain" | "Coinbase on Base"
   venue: string;
   tradeable: boolean;

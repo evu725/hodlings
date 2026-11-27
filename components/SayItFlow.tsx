@@ -247,7 +247,7 @@ export default function SayItFlow() {
             </p>
 
             <p className="mt-3 font-mono text-xs text-faded">{apiResult?.source === "grok" ? "Explanations generated with Grok." : "Matched using the curated brand catalog."}</p>
-            {!!result.available.length && <SaveDiscoveryButton key={result.available.map(asset => asset.symbol).join(",")} companies={result.available} />}
+            {!!result.available.length && <SaveDiscoveryButton key={result.available.map(asset => asset.symbol).join(",")} companies={result.available.map(asset => ({ symbol: asset.ticker, company: asset.company, why: asset.why }))} />}
             <button type="button" disabled={busy} onClick={createSpeech} className="mt-4 rounded-sm border border-ink/30 px-5 py-3 font-mono text-sm disabled:opacity-40">{busy ? "Creating audio…" : "Create spoken summary"}</button>
             {audioUrl && <audio ref={attachAudio} controls src={audioUrl} className="mt-4 w-full" aria-label="Spoken discovery summary" />}
 

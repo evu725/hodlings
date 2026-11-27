@@ -13,6 +13,7 @@ export type Asset = {
   status: string;
   icon: string;
   issuer: string;
+  slug?: string; // e.g. "spotx-xstock"; tells which tokenized version this is
 };
 
 export type CatalogRow = Omit<Asset, "issuer">;

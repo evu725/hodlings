@@ -9,6 +9,8 @@ const MOCK_ASSETS: { keywords: string[]; asset: MatchedAsset }[] = [
     asset: {
       brand: "Roblox",
       symbol: "RBLX",
+      ticker: "RBLX",
+      version: "Robinhood Chain token",
       company: "Roblox Corporation",
       issuer: "Robinhood chain",
       venue: "True Markets",
@@ -22,6 +24,8 @@ const MOCK_ASSETS: { keywords: string[]; asset: MatchedAsset }[] = [
     asset: {
       brand: "Netflix",
       symbol: "NFLX",
+      ticker: "NFLX",
+      version: "Robinhood Chain token",
       company: "Netflix, Inc.",
       issuer: "Coinbase on Base",
       venue: "True Markets",
@@ -35,6 +39,8 @@ const MOCK_ASSETS: { keywords: string[]; asset: MatchedAsset }[] = [
     asset: {
       brand: "Lululemon",
       symbol: "LULU",
+      ticker: "LULU",
+      version: "Robinhood Chain token",
       company: "Lululemon Athletica Inc.",
       issuer: "Robinhood chain",
       venue: "True Markets",
@@ -48,6 +54,8 @@ const MOCK_ASSETS: { keywords: string[]; asset: MatchedAsset }[] = [
     asset: {
       brand: "Apple",
       symbol: "AAPL",
+      ticker: "AAPL",
+      version: "Robinhood Chain token",
       company: "Apple Inc.",
       issuer: "Coinbase on Base",
       venue: "True Markets",
@@ -61,6 +69,8 @@ const MOCK_ASSETS: { keywords: string[]; asset: MatchedAsset }[] = [
     asset: {
       brand: "Spotify",
       symbol: "SPOT",
+      ticker: "SPOT",
+      version: "Robinhood Chain token",
       company: "Spotify Technology S.A.",
       issuer: "Robinhood chain",
       venue: "True Markets",
@@ -74,6 +84,8 @@ const MOCK_ASSETS: { keywords: string[]; asset: MatchedAsset }[] = [
     asset: {
       brand: "Nike",
       symbol: "NKE",
+      ticker: "NKE",
+      version: "Robinhood Chain token",
       company: "Nike, Inc.",
       issuer: "Coinbase on Base",
       venue: "True Markets",

@@ -2,31 +2,15 @@
 // without a hand-written brand list:
 //   1. The True Markets catalog itself: "Spotify" -> "Spotify Technology" (SPOTX).
 //   2. Wikidata (free, no key) for who owns a brand: Instagram -> Meta Platforms -> META.
+import { baseTicker, versionRank } from "./tickers";
 import type { Asset } from "./types";
+
+export { baseTicker } from "./tickers";
 
 export type ResolvedBrand = { brand: string; parent: string; symbol: string | null };
 type CatalogAsset = Asset & { slug?: string };
 
 // ---------- Catalog index ----------
-
-// The catalog lists several tokenized versions of one company (NFLX, NFLXX, NFLXON).
-// Recover the real exchange ticker so Wikidata tickers (e.g. "SPOT") can be matched.
-export function baseTicker(asset: Pick<CatalogAsset, "symbol" | "chain" | "slug">): string {
-  const symbol = asset.symbol.toUpperCase();
-  const slug = asset.slug ?? "";
-  if (slug.endsWith("-xstock")) return symbol.replace(/X$/, "");
-  if (slug.includes("ondo-tokenized")) return symbol.replace(/ON$/, "");
-  if (slug.includes("coinbase-tokenized") || (!slug && asset.chain === "base")) return symbol.replace(/C$/, "");
-  return symbol;
-}
-// Lower rank = shown first when a company has several versions.
-function versionRank(asset: CatalogAsset): number {
-  const slug = asset.slug ?? "";
-  if (asset.chain === "robinhood") return 0;
-  if (slug.includes("coinbase-tokenized") || asset.chain === "base") return 1;
-  if (slug.endsWith("-xstock")) return 2;
-  return 3;
-}
 
 export function normalizeName(value: string): string {
   return value.normalize("NFKC").toLowerCase()
