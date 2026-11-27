@@ -12,7 +12,7 @@ export default function SavedDiscoveries() {
       catch { setItems([]); setError("Saved discoveries could not be read from this browser."); }
     });
   }, []);
-  return <div className="min-h-screen bg-paper text-ink"><SiteHeader /><main className="px-5 pb-10 pt-[clamp(0.5rem,2vh,1.5rem)]"><div className="mx-auto max-w-3xl space-y-6">
+  return <div className="min-h-screen bg-paper text-ink"><SiteHeader narrow /><main className="px-5 pb-10 pt-[clamp(0.5rem,2vh,1.5rem)]"><div className="mx-auto max-w-3xl space-y-6">
     <h1 className="font-serif text-5xl">Your saved discoveries</h1>
     <p className="text-faded">Up to 20 recent discoveries, stored only in this browser on this device. Clearing browser data removes them.</p>
     <p className="font-mono text-xs text-faded">These are saved snapshots. Check the current catalog before acting; availability may change.</p>
