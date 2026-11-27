@@ -14,7 +14,12 @@ import { toFrontendMatch } from "@/lib/frontend-adapter";
 type Phase = "idle" | "listening" | "review" | "loading" | "results";
 const EXAMPLES = ["Roblox and Netflix", "Lululemon and Instagram"];
 // Shown beside the mic on larger screens: the whole idea at a glance.
-const EXAMPLE_OWNERS = [["Instagram", "Meta", "META"], ["YouTube", "Alphabet", "GOOGL"], ["Whole Foods", "Amazon", "AMZN"]];
+// Owners people recognize, in plain words (no ticker symbols here).
+const EXAMPLE_OWNERS = [
+  ["Instagram", "owned by", "Meta", "the company behind Facebook"],
+  ["Whole Foods", "owned by", "Amazon", ""],
+  ["Xbox", "made by", "Microsoft", ""],
+];
 const MIC_HINTS: Record<Phase, string> = {
   idle: "Tap and tell me what you use", listening: "Listening… tap to stop",
   review: "Check what I heard, then find companies.", loading: "Finding the companies…", results: "",
@@ -69,13 +74,12 @@ export default function SayItFlow() {
         </h1>
 
         {phase === "idle" && <figure className="hidden lg:col-start-1 lg:row-start-2 lg:mt-5 lg:block">
-          <figcaption className="text-sm text-faded">For example, the brands you use belong to companies you can own:</figcaption>
+          <figcaption className="text-sm text-faded">For example:</figcaption>
           <ul className="mt-2.5 space-y-1.5">
-            {EXAMPLE_OWNERS.map(([brand, company, ticker]) => <li key={brand} className="flex items-center gap-3 text-base">
+            {EXAMPLE_OWNERS.map(([brand, relation, company, hint]) => <li key={brand} className="flex items-center gap-3 text-base">
               <span className="w-36 whitespace-nowrap rounded-full border border-rule bg-card/60 px-4 py-1 text-center">{brand}</span>
               <span aria-hidden="true" className="text-faded">→</span>
-              <span className="sr-only">is owned by</span>
-              <span className="whitespace-nowrap rounded-full bg-card px-4 py-1 shadow-[0_4px_16px_rgb(63_46_39/0.06)]">{company} <span className="text-sm text-faded">{ticker}</span></span>
+              <span>{relation} <strong className="font-semibold">{company}</strong>{hint && <span className="text-faded">, {hint}</span>}</span>
             </li>)}
           </ul>
         </figure>}
