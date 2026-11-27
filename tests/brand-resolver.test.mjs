@@ -32,11 +32,13 @@ test('catalog names match exactly or by a unique prefix', () => {
   assert.equal(matchCatalogName(index, 'Walt Disney').symbol, 'DISX');
   assert.equal(matchCatalogName(index, 'x'), null);
   assert.equal(matchCatalogName(index, 'Science'), null, 'one word of a three-word name is too weak');
+  assert.equal(matchCatalogName(index, 'Science', true).symbol, 'SAICX', 'loose mode is for names known to be listed companies');
 });
 test('names normalize punctuation used by brands', () => {
   assert.equal(normalizeName("McDonald's"), 'mcdonalds');
   assert.equal(normalizeName('e.l.f.'), 'elf');
   assert.equal(normalizeName('AT&T'), 'at&t');
+  assert.equal(normalizeName('LVMH Moët Hennessy'), normalizeName('LVMH Moet Hennessy'));
 });
 test('free-text candidates skip everyday words and break at punctuation', () => {
   const names = brandCandidates('I take the subway, ride Uber, pay with Venmo and shop at Whole Foods').map(c => c.text);

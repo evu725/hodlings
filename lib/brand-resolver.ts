@@ -13,7 +13,8 @@ type CatalogAsset = Asset & { slug?: string };
 // ---------- Catalog index ----------
 
 export function normalizeName(value: string): string {
-  return value.normalize("NFKC").toLowerCase()
+  // NFKD + dropping marks makes "Moët" match "Moet" and "Nestlé" match "Nestle".
+  return value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()
     .replace(/[.'’]/g, "")
     .replace(/[^\p{L}\p{N}&]+/gu, " ")
     .trim();
@@ -59,7 +60,8 @@ async function catalogIndex(): Promise<CatalogIndex> {
 
 // "Spotify" -> Spotify Technology. A prefix only counts when it points to exactly one company,
 // so "american" (American Airlines, American Express, ...) matches nothing.
-export function matchCatalogName(index: CatalogIndex, name: string): CatalogAsset | null {
+// `loose` skips the half-the-name rule; only for names Wikidata already knows are listed companies.
+export function matchCatalogName(index: CatalogIndex, name: string, loose = false): CatalogAsset | null {
   const wanted = normalizeName(name);
   if (wanted.length < 2) return null;
   const exact = index.companies.find(company => company.core === wanted || company.full === wanted);
@@ -67,7 +69,7 @@ export function matchCatalogName(index: CatalogIndex, name: string): CatalogAsse
   // The typed words must also be at least half the name: "Spotify" -> "Spotify Technology",
   // but "Science" must not become "Science Applications International".
   const words = wanted.split(" ").length;
-  const prefixed = index.companies.filter(company => company.core.startsWith(wanted + " ") && words * 2 >= company.core.split(" ").length);
+  const prefixed = index.companies.filter(company => company.core.startsWith(wanted + " ") && (loose || words * 2 >= company.core.split(" ").length));
   return prefixed.length === 1 ? prefixed[0].asset : null;
 }
 // Guards against ticker collisions across exchanges: the Wikidata company name and the
@@ -139,17 +141,51 @@ type Facts = { label: string; owners: { id: string; prop: number }[]; tickers: s
 
 // Wikidata is free but its query service is sometimes slow, so each lookup gets a time budget.
 const BUDGET_MS = 8000;
-async function sparql(query: string, deadline: number) {
-  const remaining = deadline - Date.now();
-  if (remaining < 300) throw new Error("Wikidata time budget used up");
+// Slow responses are random (usually ~0.5s, sometimes 10s+), so if a request hasn't answered
+// after HEDGE_MS, send the same request again and use whichever finishes first.
+const HEDGE_MS = 2000;
+type Bindings = Record<string, { value: string }>[];
+
+async function sparqlOnce(query: string, signal: AbortSignal): Promise<Bindings> {
   const response = await fetch(WIKIDATA, {
-    method: "POST", cache: "no-store", signal: AbortSignal.timeout(remaining),
+    method: "POST", cache: "no-store", signal,
     headers: { "User-Agent": USER_AGENT, Accept: "application/sparql-results+json", "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ query }),
   });
   if (!response.ok) throw new Error(`Wikidata HTTP ${response.status}`);
-  return ((await response.json()) as { results: { bindings: Record<string, { value: string }>[] } }).results.bindings;
+  return ((await response.json()) as { results: { bindings: Bindings } }).results.bindings;
 }
+async function sparql(query: string, deadline: number): Promise<Bindings> {
+  if (deadline - Date.now() < 300) throw new Error("Wikidata time budget used up");
+  const controllers: AbortController[] = [];
+  const attempt = () => {
+    const controller = new AbortController();
+    controllers.push(controller);
+    return sparqlOnce(query, AbortSignal.any([controller.signal, AbortSignal.timeout(Math.max(1, deadline - Date.now()))]));
+  };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const first = attempt();
+    // A second try: after HEDGE_MS if the first is slow, or right away if it fails fast (e.g. a 429).
+    const second = new Promise<Bindings>((resolve, reject) => {
+      let started = false;
+      const retry = () => {
+        if (started) return;
+        started = true;
+        clearTimeout(timer);
+        if (deadline - Date.now() < 500) return reject(new Error("Wikidata time budget used up"));
+        attempt().then(resolve, reject);
+      };
+      timer = setTimeout(retry, HEDGE_MS);
+      first.catch(retry);
+    });
+    return await Promise.any([first, second]);
+  } finally {
+    clearTimeout(timer);
+    for (const controller of controllers) controller.abort(); // stop whichever request is still running
+  }
+}
+
 const literal = (value: string) => `"${value.replace(/[\\"]/g, "\\$&").replace(/\s+/g, " ")}"`;
 const qid = (uri: string) => uri.split("/").pop() ?? "";
 // Current (no end date, not deprecated) owners and stock tickers of ?item.
@@ -243,7 +279,7 @@ async function lookupWikidata(names: string[], index: CatalogIndex): Promise<{ r
       .filter((asset): asset is CatalogAsset => Boolean(asset && (!node.label || sameCompany(node.label, asset.name) || baseTicker(asset).length >= 4)))
       .sort((a, b) => versionRank(a) - versionRank(b) || a.symbol.length - b.symbol.length);
     if (assets.length) return assets[0];
-    return node.label && node.tickers.length ? matchCatalogName(index, node.label) : null;
+    return node.label && node.tickers.length ? matchCatalogName(index, node.label, true) : null;
   }
   function resolveFrom(start: string, name: string): ResolvedBrand | null {
     const queue = [start], seen = new Set<string>();
