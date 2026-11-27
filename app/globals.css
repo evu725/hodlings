@@ -1,17 +1,18 @@
 @import "tailwindcss";
 
-/* Minimal palette: paper and ink. Coral is only for the mic; soft green is only for the "Tradeable" badge. */
+/* Warm, soft palette: cream paper, white cards, warm-brown ink. Coral is for the mic; soft green marks gains.
+   Text colors are checked for at least 4.5:1 contrast on every background, including the pink wash. */
 :root {
-  --paper: #f4efe6;
-  --card: #fbf8f2;
-  --ink: #1a1714;
+  --paper: #faf5f0;
+  --card: #ffffff;
+  --ink: #3f2e27;
   --mic: #f25c4e;
   --blush: #f8e4da;
   --blush-deep: #f6d6cb;
   --sage: #dcebdf;
   --sage-ink: #1f5c43;
-  --faded: #6f675f;
-  --rule: #d9d0c3;
+  --faded: #6b584c;
+  --rule: #ecdfd5;
 }
 
 @theme inline {
@@ -24,9 +25,12 @@
   --color-sage-ink: var(--sage-ink);
   --color-faded: var(--faded);
   --color-rule: var(--rule);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* One friendly rounded font for all interface text; the serif stays for the logo and headings. */
+  --font-sans: var(--font-nunito);
+  --font-mono: var(--font-nunito);
   --font-serif: var(--font-instrument-serif);
+  /* Soft, rounded corners everywhere ("rounded-sm" was nearly square). */
+  --radius-sm: 1rem;
 }
 
 body {

@@ -15,16 +15,16 @@ export default function AssetCard({ asset }: { asset: MatchedAsset }) {
         <div className="min-w-0">
           <h3 className="font-serif text-2xl leading-tight">{asset.company}</h3>
           <p className="mt-1 font-mono text-sm text-faded">
-            <span className="font-bold tracking-wider text-ink">{asset.ticker}</span>
+            <span className="font-bold text-ink">{asset.ticker}</span>
             {asset.brand && <> · from &ldquo;{asset.brand}&rdquo;</>}
           </p>
         </div>
         {asset.tradeable ? (
-          <span className="shrink-0 rounded-full bg-sage px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-sage-ink">
+          <span className="shrink-0 rounded-full bg-sage px-2 py-0.5 font-mono text-[10px] text-sage-ink">
             Tradeable
           </span>
         ) : (
-          <span className="shrink-0 rounded-full border border-rule px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-faded">
+          <span className="shrink-0 rounded-full border border-rule px-2 py-0.5 font-mono text-[10px] text-faded">
             Not tradeable yet
           </span>
         )}
@@ -58,7 +58,7 @@ export default function AssetCard({ asset }: { asset: MatchedAsset }) {
             <dt className="text-faded">Issuer</dt>
             <dd>{asset.issuer}</dd>
             <dt className="text-faded">Venue</dt>
-            <dd className="uppercase">{asset.venue}</dd>
+            <dd className="">{asset.venue}</dd>
             <dt className="text-faded">Asset ID</dt>
             <dd className="break-all">{asset.assetId}</dd>
           </dl>

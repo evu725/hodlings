@@ -48,7 +48,7 @@ export default function GmailPersonalization({ onBrandsChange, onBeforeConnect, 
       <div className="mx-auto max-w-3xl space-y-6">
         {!onBrandsChange && <Link href="/discover" className="block w-fit text-sm underline">← Discover with your voice</Link>}
         {!onBrandsChange && <header className="space-y-3">
-          <p className="text-sm font-semibold uppercase tracking-widest text-ink">Hodlings · Your everyday brands</p>
+          <p className="text-sm font-semibold text-ink">Hodlings · Your everyday brands</p>
           <h1 className="text-4xl font-semibold">Discover brands from your receipts</h1>
           <p className="text-lg text-faded">Turn familiar purchases and subscriptions into companies to explore. You choose which brands to use.</p>
         </header>}

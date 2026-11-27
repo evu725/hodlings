@@ -143,7 +143,7 @@ export default function SayItFlow() {
             </form>
 
             <div className="mt-[3vh] flex w-full flex-col items-center gap-2">
-              <span className="font-mono text-xs uppercase tracking-[0.2em] text-faded">
+              <span className="font-mono text-xs text-faded">
                 Or try one
               </span>
               <div className="flex flex-wrap justify-center gap-2">
@@ -176,7 +176,7 @@ export default function SayItFlow() {
           }}>
             <label
               htmlFor="transcript"
-              className="font-mono text-xs uppercase tracking-[0.2em] text-faded"
+              className="font-mono text-xs text-faded"
             >
               What I heard
             </label>
@@ -216,7 +216,7 @@ export default function SayItFlow() {
         )}
 
         {phase === "loading" && (
-          <div className="mt-10 w-full max-w-sm space-y-3 text-left font-mono text-xs uppercase tracking-[0.2em] text-faded">
+          <div className="mt-10 w-full max-w-sm space-y-3 text-left font-mono text-xs text-faded">
             {["Reading your reviewed brands", "Finding parent companies", "Checking the available catalog"].map(
               (step, i) => (
                 <p
@@ -234,7 +234,7 @@ export default function SayItFlow() {
 
         {phase === "results" && result && (
           <div className="mt-10 w-full text-left">
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-faded">
+            <p className="font-mono text-xs text-faded">
               {transcript.trim() ? "You said" : "Your brands"}
             </p>
             {transcript.trim() && <p className="mt-1 font-mono text-sm">&ldquo;{transcript}&rdquo;</p>}
@@ -251,7 +251,7 @@ export default function SayItFlow() {
 
             {result.available.length > 0 && (
               <section className="mt-8">
-                <h2 className="font-mono text-xs uppercase tracking-[0.2em] text-faded">
+                <h2 className="font-mono text-xs text-faded">
                   Companies to explore · {result.available.length}
                 </h2>
                 <div className="mt-3 grid gap-4 sm:grid-cols-2">

@@ -5,7 +5,7 @@ export default function UnavailableList({ brands }: { brands: UnavailableBrand[]
 
   return (
     <section className="mt-10">
-      <h2 className="font-mono text-xs uppercase tracking-[0.2em] text-faded">Not available</h2>
+      <h2 className="font-mono text-xs text-faded">Not available</h2>
       <ul className="mt-3 divide-y divide-dashed divide-rule border-y border-dashed border-rule">
         {brands.map((b) => (
           <li

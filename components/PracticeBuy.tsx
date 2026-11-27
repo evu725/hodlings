@@ -32,7 +32,7 @@ export default function PracticeBuy({ ticker, company, onBought }: { ticker: str
 
   if (!game || !series) {
     return <div className="mt-4">
-      <button type="button" onClick={open} disabled={loading} className="rounded-sm border border-ink/30 px-4 py-2 font-mono text-xs uppercase tracking-widest hover:border-ink disabled:opacity-50">
+      <button type="button" onClick={open} disabled={loading} className="rounded-sm border border-ink/30 px-4 py-2 font-mono text-xs hover:border-ink disabled:opacity-50">
         {loading ? "Loading real prices…" : "Practice buying"}
       </button>
       {error && <p role="status" className="mt-2 font-mono text-xs">{error}</p>}
@@ -56,7 +56,7 @@ export default function PracticeBuy({ ticker, company, onBought }: { ticker: str
   return <div className="mt-4 rounded-sm border border-rule p-4">
     <div className="flex flex-wrap items-baseline justify-between gap-2">
       <p className="font-medium">Practice buy: {company} ({ticker})</p>
-      <span className="rounded-full bg-blush px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest">Practice · real past prices</span>
+      <span className="rounded-full bg-blush px-2 py-0.5 font-mono text-[10px]">Practice · real past prices</span>
     </div>
     <p className="mt-2 font-mono text-xs">
       {price ? <>Practice date: {formatDate(date)} · {ticker} closed at <strong>${price.close.toFixed(2)}</strong></> : <>No price yet for {formatDate(date)}.</>}
@@ -81,7 +81,7 @@ export default function PracticeBuy({ ticker, company, onBought }: { ticker: str
           setGame(next); setBought(amount); setError(""); setFreshRun(false);
           onBought?.(next);
         } catch (e) { setError(e instanceof Error ? e.message : "Could not save this practice buy."); }
-      }} className="rounded-sm bg-ink px-4 py-2 font-mono text-xs uppercase tracking-widest text-paper disabled:opacity-40">
+      }} className="rounded-sm bg-ink px-4 py-2 font-mono text-xs text-paper disabled:opacity-40">
         {canAfford ? `Buy ${formatMoney(amount)} (practice)` : "Not enough cash"}
       </button>
       <button type="button" onClick={() => setGame(null)} className="font-mono text-xs underline underline-offset-4">Cancel</button>

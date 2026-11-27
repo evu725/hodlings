@@ -43,7 +43,7 @@ export default function PracticeAddCompany({ owned, onBought }: { owned: string[
       </button>
     </form>
     <div className="flex flex-wrap items-center gap-2">
-      <span className="font-mono text-xs uppercase tracking-[0.2em] text-faded">Popular</span>
+      <span className="font-mono text-xs text-faded">Popular</span>
       {POPULAR.map(name => <button key={name} type="button" disabled={busy} onClick={() => void search(name)}
         className="rounded-full border border-ink/20 bg-card px-3 py-1 text-sm hover:border-ink disabled:opacity-50">{name}</button>)}
     </div>

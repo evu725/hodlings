@@ -66,7 +66,7 @@ export default function PracticePortfolio() {
     <section className="rounded-sm border border-rule bg-card p-5" aria-labelledby="totals">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p id="totals" className="font-mono text-xs uppercase tracking-[0.2em] text-faded">Day {game.day}{total ? ` of ${total}` : ""} · {formatDate(date)}</p>
+          <p id="totals" className="font-mono text-xs text-faded">Day {game.day}{total ? ` of ${total}` : ""} · {formatDate(date)}</p>
           <p className="mt-1 font-serif text-4xl">{formatMoney(totalCents)}</p>
           <p className="mt-1 font-mono text-sm">
             <span className={`rounded-full px-2 py-0.5 ${changeCents >= 0 ? up : down}`}>{formatPct(changePct)}</span>
