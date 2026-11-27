@@ -54,9 +54,9 @@ export default function PracticePortfolio() {
   return <main className="min-h-screen bg-paper px-5 py-10 text-ink"><div className="mx-auto max-w-3xl space-y-6">
     <Link href="/" className="font-mono text-sm underline">← Back to discovery</Link>
     <div className="space-y-3">
-      <span className="inline-block rounded-full bg-blush px-3 py-1 font-mono text-xs uppercase tracking-widest">Practice · real past prices · pretend money</span>
+      <span className="inline-block rounded-full bg-blush px-3 py-1 font-mono text-xs uppercase tracking-widest">Practice mode · not real money</span>
       <h1 className="font-serif text-5xl">Practice portfolio</h1>
-      <p className="text-faded">Start with {formatMoney(START_CENTS)} of pretend money about three months in the past. Buy companies from your results or search for one below, then press Next day to replay what really happened to their stock prices, one trading day at a time.</p>
+      <p className="text-faded">You have {formatMoney(START_CENTS)} to practice with, starting about three months ago. Buy a company, then tap Next day to see what really happened to its price.</p>
     </div>
 
     <section className="rounded-sm border border-rule bg-card p-5" aria-labelledby="totals">
@@ -87,7 +87,7 @@ export default function PracticePortfolio() {
         </div>
         <p className="mt-1 text-right font-mono text-[11px] text-faded">Ends {formatDate(latest)}, the latest real prices</p>
       </div>}
-      <p className="mt-3 font-mono text-xs text-faded">Pretend cash: {formatMoney(game.cashCents)}</p>
+      <p className="mt-3 font-mono text-xs text-faded">Cash: {formatMoney(game.cashCents)}</p>
       {!game.holdings.length && game.day > 0 && <p className="mt-3 text-sm">You&rsquo;ve sold everything. Buy another company below to keep going, or <button type="button" className="underline" onClick={playAgain}>play again</button>.</p>}
     </section>
 
@@ -144,9 +144,9 @@ export default function PracticePortfolio() {
 
     <div className="flex flex-wrap gap-4 border-t border-rule pt-4 font-mono text-xs">
       <button type="button" className="underline underline-offset-4" onClick={() => {
-        if (window.confirm("Start over with $100 of pretend money? This clears your practice portfolio.")) update(newPractice(), "Started a new practice game.");
+        if (window.confirm("Start over with $100? This clears your practice portfolio.")) update(newPractice(), "Started a new practice game.");
       }}>Reset and start over</button>
     </div>
-    <p className="font-mono text-xs text-faded">Practice with pretend money using real past closing prices (data from Tiingo). Past moves don&rsquo;t predict future ones. Not investment advice.</p>
+    <p className="font-mono text-xs text-faded">Not real money. Uses real past closing prices (data from Tiingo). Past moves don&rsquo;t predict future ones. Not investment advice.</p>
   </div></main>;
 }

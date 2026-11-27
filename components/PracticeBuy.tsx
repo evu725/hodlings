@@ -5,7 +5,7 @@ import Link from "next/link";
 import { BUY_AMOUNTS_CENTS, buy, formatDate, formatMoney, gameDate, priceOn, readPractice, savePractice, type Practice, type Series } from "@/lib/practice";
 import { loadPrices } from "@/lib/price-client";
 
-// "Practice buying" on a result card: pretend money, real past prices, saved on this device.
+// "Practice buying" on a result card: not real money, real past prices, saved on this device.
 // On the practice page itself, `onBought` hands the updated game back so it shows right away.
 export default function PracticeBuy({ ticker, company, onBought }: { ticker: string; company: string; onBought?: (game: Practice) => void }) {
   const [game, setGame] = useState<Practice | null>(null);
@@ -39,7 +39,7 @@ export default function PracticeBuy({ ticker, company, onBought }: { ticker: str
   if (bought !== null) {
     return <div role="status" className="mt-4 rounded-sm bg-sage p-4 text-sage-ink">
       <p className="font-medium">✓ You bought {formatMoney(bought)} of {company} (practice)</p>
-      <p className="mt-1 font-mono text-xs">At the real closing price on {formatDate(date)}. Pretend cash left: {formatMoney(game.cashCents)}</p>
+      <p className="mt-1 font-mono text-xs">At the real closing price on {formatDate(date)}. Cash left: {formatMoney(game.cashCents)}</p>
       <div className="mt-3 flex flex-wrap gap-4 font-mono text-xs">
         {onBought ? <span>Added to your portfolio above.</span> : <Link href="/practice" className="underline underline-offset-4">Open practice portfolio →</Link>}
         <button type="button" className="underline underline-offset-4" onClick={() => setBought(null)}>Buy more</button>
@@ -65,8 +65,7 @@ export default function PracticeBuy({ ticker, company, onBought }: { ticker: str
         </button>)}
       </div>
     </fieldset>
-    <p className="mt-3 font-mono text-xs">Pretend cash: {formatMoney(game.cashCents)}</p>
-    <p className="mt-2 text-sm text-faded">This is practice with pretend money. You&rsquo;re buying in the past, then replaying what really happened day by day.</p>
+    <p className="mt-3 font-mono text-xs">Cash: {formatMoney(game.cashCents)}</p>
     {error && <p role="status" className="mt-2 font-mono text-xs">{error}</p>}
     <div className="mt-3 flex flex-wrap gap-3">
       <button type="button" disabled={!canAfford || !price} onClick={() => {
@@ -77,7 +76,7 @@ export default function PracticeBuy({ ticker, company, onBought }: { ticker: str
           onBought?.(next);
         } catch (e) { setError(e instanceof Error ? e.message : "Could not save this practice buy."); }
       }} className="rounded-sm bg-ink px-4 py-2 font-mono text-xs uppercase tracking-widest text-paper disabled:opacity-40">
-        {canAfford ? `Buy ${formatMoney(amount)} (practice)` : "Not enough pretend cash"}
+        {canAfford ? `Buy ${formatMoney(amount)} (practice)` : "Not enough cash"}
       </button>
       <button type="button" onClick={() => setGame(null)} className="font-mono text-xs underline underline-offset-4">Cancel</button>
     </div>

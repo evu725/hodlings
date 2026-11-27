@@ -1,9 +1,9 @@
-// Practice trading: pretend money, REAL past prices. A game starts about three months ago;
+// Practice trading: not real money, REAL past prices. A game starts about three months ago;
 // "Next day" steps forward one weekday at a time through what actually happened, until today.
 import type { PricePoint } from "./prices";
 
 export const PRACTICE_KEY = "hodlings-practice-v2";
-export const START_CENTS = 100_00; // $100 of pretend money
+export const START_CENTS = 100_00; // $100 to practice with (not real money)
 export const BUY_AMOUNTS_CENTS = [5_00, 10_00, 25_00];
 export const START_WEEKDAYS_AGO = 65; // about three months of trading days
 const MAX_HOLDINGS = 30;
@@ -67,7 +67,7 @@ export function holdingHistory(holding: Holding, series: Series, date: string): 
 
 export function buy(game: Practice, company: { ticker: string; company: string }, cents: number, series: Series): Practice {
   if (!Number.isInteger(cents) || cents <= 0) throw new Error("Choose an amount to buy.");
-  if (cents > game.cashCents) throw new Error("Not enough pretend cash left.");
+  if (cents > game.cashCents) throw new Error("Not enough cash left.");
   const price = priceOn(series, gameDate(game));
   if (!price) throw new Error("There's no price for this company on this date yet.");
   const lot = { date: gameDate(game), cents, units: cents / price.adj };

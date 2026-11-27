@@ -23,7 +23,7 @@ Press the mic and say something like *"I watch Netflix and shop at Costco."* hod
 1. **You talk or type.** You check what it heard before anything is sent.
 2. **It finds the companies.** Grok (an AI) matches brands to companies. If Grok is off, the app checks the live stock catalog and looks up who owns each brand on Wikidata, a free public database.
 3. **It checks the list.** Only companies in the real, live catalog show up, so you never see a made-up stock.
-4. **You see your results.** Save them on your device, have them read aloud, or practice buying with pretend money and replay what really happened to the price, day by day.
+4. **You see your results.** Save them on your device, have them read aloud, or practice buying with $100 (not real money) and replay what really happened to the price, day by day.
 
 **Optional: Gmail.** Connect Gmail and hodlings can spot brands in your receipts. It reads only the sender and subject line, never the email itself. You pick which brands to add, and the AI only sees the brand names you choose. [Details](docs/gmail.md)
 
