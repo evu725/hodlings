@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import SaveDiscoveryButton from "./SaveDiscoveryButton";
 import GmailFloatingButton from "./GmailFloatingButton";
@@ -43,6 +43,17 @@ export default function SayItFlow() {
     const timer = setInterval(() => { void refresh(); }, 60_000);
     return () => { controller.abort(); clearInterval(timer); };
   }, []);
+
+  // Coming back from /personalize with newly added Gmail brands: run discovery right away.
+  const gmailAutoRun = useRef(false);
+  useEffect(() => {
+    if (gmailAutoRun.current || !emailBrands.length) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("gmail") !== "added") return;
+    gmailAutoRun.current = true;
+    window.history.replaceState(null, "", "/");
+    void findCompanies();
+  }, [emailBrands, findCompanies]);
 
   function startListening() { setReviewing(true); beginListening(); }
   function stopListening() { endListening(); }
@@ -185,6 +196,7 @@ export default function SayItFlow() {
               rows={3}
               className="mt-2 w-full resize-none rounded-sm border border-rule bg-card p-4 font-mono text-base focus:border-ink focus:outline-none"
             />
+            {!!emailBrands.length && <p className="mt-2 font-mono text-sm">Plus from Gmail: {emailBrands.join(", ")}</p>}
             <p className="mt-2 font-mono text-xs text-faded">Enter to discover · Shift+Enter for a new line</p>
             <div className="mt-4 flex flex-wrap gap-3">
               <button
@@ -225,9 +237,10 @@ export default function SayItFlow() {
         {phase === "results" && result && (
           <div className="mt-10 w-full text-left">
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-faded">
-              You said
+              {transcript.trim() ? "You said" : "Your brands"}
             </p>
-            <p className="mt-1 font-mono text-sm">&ldquo;{transcript}&rdquo;</p>
+            {transcript.trim() && <p className="mt-1 font-mono text-sm">&ldquo;{transcript}&rdquo;</p>}
+            {!!emailBrands.length && <p className="mt-1 font-mono text-sm">From Gmail: {emailBrands.join(", ")}</p>}
 
             <p className="mt-6 font-serif text-3xl leading-tight" aria-live="polite">
               {result.spokenSummary}

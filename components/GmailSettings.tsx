@@ -19,7 +19,7 @@ export default function GmailSettings() {
       <GmailPersonalization returnTo="/personalize" onBrandsChange={brands => {
         try { saveReviewedBrands(sessionStorage, brands); }
         catch { throw new Error("This browser is blocking session storage. Enable it to carry reviewed brands back to discovery."); }
-        if (brands.length) router.push("/");
+        if (brands.length) router.push("/?gmail=added");
       }} />
     </div>
   </main>;
