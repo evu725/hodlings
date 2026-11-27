@@ -16,7 +16,7 @@ const EXAMPLES = ["Roblox and Netflix", "Lululemon and Instagram"];
 // Shown beside the mic on larger screens: the whole idea at a glance.
 // Owners people recognize, in plain words (no ticker symbols here).
 const EXAMPLE_OWNERS = [
-  ["Instagram", "owned by", "Meta", "the company behind Facebook"],
+  ["Instagram", "owned by", "Meta", ""],
   ["Whole Foods", "owned by", "Amazon", ""],
   ["Xbox", "made by", "Microsoft", ""],
 ];
