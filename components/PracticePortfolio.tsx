@@ -6,6 +6,7 @@ import { advanceBy, canAdvance, finalReport, finishRun, formatDate, formatMoney,
 import HoldingChart from "./HoldingChart";
 import PracticeAddCompany from "./PracticeAddCompany";
 import { loadPrices } from "@/lib/price-client";
+import SiteHeader from "./SiteHeader";
 
 const up = "bg-sage text-sage-ink", down = "bg-blush text-ink";
 
@@ -41,7 +42,7 @@ export default function PracticePortfolio() {
     catch { setError("Could not save your practice portfolio in this browser."); }
   }
 
-  if (!game) return <main className="min-h-screen bg-paper px-5 py-10 text-ink"><p className="mx-auto max-w-3xl">Loading practice portfolio…</p></main>;
+  if (!game) return <div className="min-h-screen bg-paper text-ink"><SiteHeader /><main className="px-5 pb-10 pt-[clamp(0.5rem,2vh,1.5rem)]"><p className="mx-auto max-w-3xl">Loading practice portfolio…</p></main></div>;
   const date = gameDate(game);
   const { totalCents, changeCents, changePct } = summary(game, prices);
   const latest = Object.values(prices).map(s => s.at(-1)?.date ?? "").sort().at(-1) ?? "";
@@ -56,8 +57,7 @@ export default function PracticePortfolio() {
   const settle = (next: Practice) => (latest && !canAdvance(next, latest) ? finishRun(next) : next);
   const playAgain = () => update(newPractice(), "Started a new practice run.");
 
-  return <main className="min-h-screen bg-paper px-5 py-10 text-ink"><div className="mx-auto max-w-3xl space-y-6">
-    <Link href="/" className="block w-fit font-mono text-sm underline">← Back to discovery</Link>
+  return <div className="min-h-screen bg-paper text-ink"><SiteHeader /><main className="px-5 pb-10 pt-[clamp(0.5rem,2vh,1.5rem)]"><div className="mx-auto max-w-3xl space-y-6">
     <div className="space-y-3">
       <h1 className="font-serif text-5xl">Practice portfolio</h1>
       <p className="text-faded">You have ${START_CENTS / 100} to practice with (not real money), starting about three months ago. Buy a company, then tap Next day to see what really happened to its price.</p>
@@ -157,5 +157,5 @@ export default function PracticePortfolio() {
       }}>Reset and start over</button>
     </div>}
     <p className="font-mono text-xs text-faded">Not real money. Uses real past closing prices (data from Tiingo). Past moves don&rsquo;t predict future ones. Not investment advice.</p>
-  </div></main>;
+  </div></main></div>;
 }

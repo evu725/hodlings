@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import SaveDiscoveryButton from "./SaveDiscoveryButton";
 import GmailFloatingButton from "./GmailFloatingButton";
 import AssetCard from "./AssetCard";
 import MicButton from "./MicButton";
+import SiteHeader from "./SiteHeader";
 import UnavailableList from "./UnavailableList";
 import useDiscovery from "@/hooks/useDiscovery";
 import { discoveryText } from "@/lib/discovery";
@@ -48,17 +48,7 @@ export default function SayItFlow() {
   function startOver() { if (busy || listening) return; reset(); setReviewing(false); }
   return (
     <div className="page-wash flex min-h-dvh flex-col">
-      <header className="flex w-full items-center justify-center px-[clamp(1rem,4vw,3rem)] py-[clamp(0.5rem,2vh,1.25rem)]">
-        <button
-          type="button"
-          onClick={startOver}
-          disabled={busy || listening}
-          aria-label="hodlings, start over"
-          className="font-serif text-[clamp(1.75rem,3vw,2.25rem)] hover:text-faded"
-        >
-          hodlings
-        </button>
-      </header>
+      <SiteHeader onHome={startOver} disabled={busy || listening} />
 
       <main
         className={`mx-auto flex w-full max-w-6xl flex-1 flex-col items-center px-[clamp(1rem,4vw,3rem)] py-[1vh] text-center ${
@@ -268,7 +258,6 @@ export default function SayItFlow() {
       </main>
 
       <footer className="mx-auto mb-3 mt-[clamp(0.75rem,2vh,2rem)] w-full max-w-3xl space-y-1.5 px-[clamp(1rem,4vw,3rem)] text-center text-xs text-faded">
-        <p className="space-x-4"><Link href="/saved" className="underline underline-offset-4">Saved discoveries</Link><Link href="/practice" className="underline underline-offset-4">Practice portfolio</Link></p>
         {!!emailBrands.length && <p>{emailBrands.length} reviewed Gmail {emailBrands.length === 1 ? "brand" : "brands"} included. <button type="button" disabled={busy || listening} onClick={() => { changeEmailBrands([]); setReviewing(true); }} className="underline disabled:opacity-40">Clear</button></p>}
         <details className="mx-auto max-w-xl pr-14 sm:pr-0">
           <summary className="cursor-pointer list-none">For learning only, not investment advice · <span className="underline underline-offset-4">How we use your words</span></summary>

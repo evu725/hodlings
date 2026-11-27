@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { readSaved, removeSaved, type SavedDiscovery } from "@/lib/saved-discoveries";
+import SiteHeader from "./SiteHeader";
 
 export default function SavedDiscoveries() {
   const [items, setItems] = useState<SavedDiscovery[] | null>(null);
@@ -12,8 +12,7 @@ export default function SavedDiscoveries() {
       catch { setItems([]); setError("Saved discoveries could not be read from this browser."); }
     });
   }, []);
-  return <main className="min-h-screen bg-paper px-5 py-10 text-ink"><div className="mx-auto max-w-3xl space-y-6">
-    <Link href="/" className="block w-fit font-mono text-sm underline">← Back to discovery</Link>
+  return <div className="min-h-screen bg-paper text-ink"><SiteHeader /><main className="px-5 pb-10 pt-[clamp(0.5rem,2vh,1.5rem)]"><div className="mx-auto max-w-3xl space-y-6">
     <h1 className="font-serif text-5xl">Your saved discoveries</h1>
     <p className="text-faded">Up to 20 recent discoveries, stored only in this browser on this device. Clearing browser data removes them.</p>
     <p className="font-mono text-xs text-faded">These are saved snapshots. Check the current catalog before acting; availability may change.</p>
@@ -26,5 +25,5 @@ export default function SavedDiscoveries() {
       {item.companies.map((company, index) => <div key={`${company.symbol}-${index}`} className="border-t border-rule py-3"><h2 className="font-serif text-2xl">{company.company} <span className="font-mono text-sm text-faded">{company.symbol}</span></h2><p className="mt-2 text-sm">{company.why}</p></div>)}
     </article>)}
     <p className="font-mono text-xs text-faded">Educational discovery only, not investment advice.</p>
-  </div></main>;
+  </div></main></div>;
 }
