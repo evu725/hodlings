@@ -14,7 +14,10 @@ export type Series = PricePoint[];
 export type Lot = { date: string; cents: number; units: number };
 export type Holding = { ticker: string; company: string; lots: Lot[] };
 const MAX_LOTS = 100;
-export type Practice = { startDate: string; day: number; cashCents: number; holdings: Holding[] };
+// A finished sale, kept so the end-of-run report still counts companies you sold.
+export type Sale = { ticker: string; company: string; investedCents: number; soldCents: number; date: string };
+export type Practice = { startDate: string; day: number; cashCents: number; holdings: Holding[]; sold?: Sale[]; finished?: boolean };
+const MAX_SALES = 100;
 type Store = Pick<Storage, "getItem" | "setItem">;
 
 const iso = (date: Date) => date.toISOString().slice(0, 10);
@@ -66,6 +69,7 @@ export function holdingHistory(holding: Holding, series: Series, date: string): 
 }
 
 export function buy(game: Practice, company: { ticker: string; company: string }, cents: number, series: Series): Practice {
+  if (game.finished) throw new Error("Your last practice run is finished. Start a new one on the practice page.");
   if (!Number.isInteger(cents) || cents <= 0) throw new Error("Choose an amount to buy.");
   if (cents > game.cashCents) throw new Error("Not enough cash left.");
   const price = priceOn(series, gameDate(game));
@@ -82,8 +86,13 @@ export function buy(game: Practice, company: { ticker: string; company: string }
 export function sellAll(game: Practice, ticker: string, series: Series | undefined): Practice {
   const holding = game.holdings.find(h => h.ticker === ticker);
   if (!holding) return game;
-  return { ...game, cashCents: game.cashCents + valueCents(holding, series, gameDate(game)), holdings: game.holdings.filter(h => h !== holding) };
+  const date = gameDate(game), soldCents = valueCents(holding, series, date);
+  const sale: Sale = { ticker, company: holding.company, investedCents: investedCents(holding), soldCents, date };
+  return { ...game, cashCents: game.cashCents + soldCents, holdings: game.holdings.filter(h => h !== holding),
+    sold: [...(game.sold ?? []), sale].slice(-MAX_SALES) };
 }
+/** End the run now (any day) and show the results. */
+export const finishRun = (game: Practice): Practice => ({ ...game, finished: true });
 /** Next weekday, but never past the latest real close we have. */
 export function canAdvance(game: Practice, latestDate: string): boolean {
   return addWeekdays(gameDate(game), 1) <= latestDate;
@@ -103,16 +112,20 @@ export function advanceBy(game: Practice, days: number, latestDate: string): Pra
   return { ...game, day: Math.min(game.day + Math.max(0, days), Math.max(game.day, totalDays(game, latestDate))) };
 }
 
-export type PickResult = { ticker: string; company: string; changePct: number };
-/** End-of-run summary: best and worst of what's still held, plus a plain-English lesson. */
+export type PickResult = { ticker: string; company: string; changePct: number; soldOn?: string };
+/** End-of-run summary: best and worst picks (held or sold), plus a plain-English lesson. */
 export function finalReport(game: Practice, prices: Record<string, Series | undefined>) {
   const date = gameDate(game);
-  const picks: PickResult[] = game.holdings
-    .map(h => ({ ticker: h.ticker, company: h.company, changePct: valueCents(h, prices[h.ticker], date) / investedCents(h) - 1 }))
-    .sort((a, b) => b.changePct - a.changePct);
+  const held: PickResult[] = game.holdings
+    .map(h => ({ ticker: h.ticker, company: h.company, changePct: valueCents(h, prices[h.ticker], date) / investedCents(h) - 1 }));
+  const sold: PickResult[] = (game.sold ?? [])
+    .map(s => ({ ticker: s.ticker, company: s.company, changePct: s.soldCents / s.investedCents - 1, soldOn: s.date }));
+  const picks = [...held, ...sold].sort((a, b) => b.changePct - a.changePct);
   const ups = picks.filter(p => p.changePct > 0).length, downs = picks.filter(p => p.changePct < 0).length;
   const lesson = !picks.length
-    ? "You weren't holding anything at the end. Selling early locks in your result, good or bad."
+    ? "You didn't buy anything this run. Try buying a company or two next time."
+    : !held.length
+      ? "You sold everything before the end, which locked in your result. Prices kept moving after you sold, for better or worse."
     : picks.length === 1
       ? "With only one company, your whole result rode on it. Spreading money across a few companies makes any one bad day hurt less."
       : ups && downs
@@ -154,7 +167,11 @@ function valid(value: unknown): value is Practice {
     && Array.isArray(p.holdings) && p.holdings.length <= MAX_HOLDINGS
     && p.holdings.every(h => h && typeof h.ticker === "string" && typeof h.company === "string"
       && Array.isArray(h.lots) && h.lots.length > 0 && h.lots.length <= MAX_LOTS
-      && h.lots.every(l => l && /^\d{4}-\d{2}-\d{2}$/.test(l.date) && Number.isInteger(l.cents) && l.cents > 0 && Number.isFinite(l.units) && l.units > 0)));
+      && h.lots.every(l => l && /^\d{4}-\d{2}-\d{2}$/.test(l.date) && Number.isInteger(l.cents) && l.cents > 0 && Number.isFinite(l.units) && l.units > 0))
+    && (p.sold === undefined || (Array.isArray(p.sold) && p.sold.length <= MAX_SALES && p.sold.every(x => x && typeof x.ticker === "string"
+      && typeof x.company === "string" && Number.isInteger(x.investedCents) && x.investedCents > 0 && Number.isInteger(x.soldCents) && x.soldCents >= 0
+      && /^\d{4}-\d{2}-\d{2}$/.test(x.date))))
+    && (p.finished === undefined || typeof p.finished === "boolean"));
 }
 /** The saved game, or a fresh one if nothing (or nothing valid) is saved. */
 export function readPractice(storage: Pick<Store, "getItem">, today = new Date()): Practice {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newPractice, addWeekdays, gameDate, priceOn, moveOn, buy, sellAll, nextDay, canAdvance, summary, holdingHistory, investedCents, weekdaysBetween, totalDays, advanceBy, finalReport, readPractice, savePractice, formatMoney, formatPct, START_CENTS } from '../lib/practice.ts';
+import { newPractice, addWeekdays, gameDate, priceOn, moveOn, buy, sellAll, nextDay, canAdvance, summary, holdingHistory, investedCents, weekdaysBetween, totalDays, advanceBy, finalReport, finishRun, readPractice, savePractice, formatMoney, formatPct, START_CENTS } from '../lib/practice.ts';
 
 const spotify = { ticker: 'SPOT', company: 'Spotify Technology' };
 // Real-looking closes: Mon Oct 6 .. Fri Oct 10, 2025 (no weekend rows)
@@ -100,6 +100,28 @@ test('the final report names best and worst picks with a fitting lesson', () => 
   assert.ok(Math.abs(report.worst.changePct + 0.2) < 1e-9);
   assert.match(report.lesson, /Some picks went up while others fell/);
   assert.equal(finalReport(game, {}).best, undefined);
-  assert.match(finalReport(game, {}).lesson, /weren't holding anything/);
+  assert.match(finalReport(game, {}).lesson, /didn't buy anything/);
   assert.match(finalReport(buy(game, spotify, 1000, SPOT), { SPOT }).lesson, /only one company/);
+});
+
+test('ending early counts what you sold, with the date you sold it', () => {
+  let g = buy(game, spotify, 1000, SPOT);           // $10 at 400 on Oct 6
+  g = sellAll(nextDay(g), 'SPOT', SPOT);              // sold Oct 7 at 410 -> $10.25
+  assert.deepEqual(g.sold, [{ ticker: 'SPOT', company: 'Spotify Technology', investedCents: 1000, soldCents: 1025, date: '2025-10-07' }]);
+  g = finishRun(g);
+  assert.equal(g.finished, true);
+  const report = finalReport(g, { SPOT });
+  assert.equal(report.totalCents, 10025);
+  assert.equal(report.best.soldOn, '2025-10-07');
+  assert.ok(Math.abs(report.best.changePct - 0.025) < 1e-9);
+  assert.match(report.lesson, /sold everything before the end/);
+});
+test('saves with sales and a finished flag survive reopening; bad sales are rejected', () => {
+  const values = new Map();
+  const store = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  const g = finishRun(sellAll(nextDay(buy(game, spotify, 1000, SPOT)), 'SPOT', SPOT));
+  savePractice(store, g);
+  assert.deepEqual(readPractice(store), g);
+  values.set('hodlings-practice-v2', JSON.stringify({ ...g, sold: [{ ticker: 'X' }] }));
+  assert.equal(readPractice(store).sold, undefined);
 });
