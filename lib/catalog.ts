@@ -11,10 +11,18 @@ function issuerFor(chain: Chain): string {
 
 export type CatalogSnapshot = { assets: Asset[]; source: "live" | "fallback" };
 
+// The live response is ~3 MB, over Next.js's 2 MB fetch-cache limit, so we
+// skip the fetch cache and keep the much smaller filtered list in memory.
+const LIVE_TTL_MS = 60_000;
+let liveCache: { assets: Asset[]; at: number } | null = null;
+
 export async function getCatalogSnapshot(): Promise<CatalogSnapshot> {
+  if (liveCache && Date.now() - liveCache.at < LIVE_TTL_MS) {
+    return { assets: liveCache.assets, source: "live" };
+  }
   try {
     const response = await fetch(LIVE_CATALOG_URL, {
-      next: { revalidate: 60 },
+      cache: "no-store",
       signal: AbortSignal.timeout(8000),
     });
 
@@ -50,6 +58,7 @@ export async function getCatalogSnapshot(): Promise<CatalogSnapshot> {
       .sort((a: Asset, b: Asset) =>
         a.symbol.localeCompare(b.symbol),
       );
+    liveCache = { assets, at: Date.now() };
     return { assets, source: "live" };
   } catch (error) {
     console.error("Live catalog failed:", error);
