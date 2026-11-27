@@ -6,7 +6,8 @@ import { BUY_AMOUNTS_CENTS, buy, formatDate, formatMoney, gameDate, priceOn, rea
 import { loadPrices } from "@/lib/price-client";
 
 // "Practice buying" on a result card: pretend money, real past prices, saved on this device.
-export default function PracticeBuy({ ticker, company }: { ticker: string; company: string }) {
+// On the practice page itself, `onBought` hands the updated game back so it shows right away.
+export default function PracticeBuy({ ticker, company, onBought }: { ticker: string; company: string; onBought?: (game: Practice) => void }) {
   const [game, setGame] = useState<Practice | null>(null);
   const [series, setSeries] = useState<Series | null>(null);
   const [amount, setAmount] = useState(BUY_AMOUNTS_CENTS[1]);
@@ -40,7 +41,7 @@ export default function PracticeBuy({ ticker, company }: { ticker: string; compa
       <p className="font-medium">✓ You bought {formatMoney(bought)} of {company} (practice)</p>
       <p className="mt-1 font-mono text-xs">At the real closing price on {formatDate(date)}. Pretend cash left: {formatMoney(game.cashCents)}</p>
       <div className="mt-3 flex flex-wrap gap-4 font-mono text-xs">
-        <Link href="/practice" className="underline underline-offset-4">Open practice portfolio →</Link>
+        {onBought ? <span>Added to your portfolio above.</span> : <Link href="/practice" className="underline underline-offset-4">Open practice portfolio →</Link>}
         <button type="button" className="underline underline-offset-4" onClick={() => setBought(null)}>Buy more</button>
       </div>
     </div>;
@@ -73,6 +74,7 @@ export default function PracticeBuy({ ticker, company }: { ticker: string; compa
           const next = buy(readPractice(localStorage), { ticker, company }, amount, series);
           savePractice(localStorage, next);
           setGame(next); setBought(amount); setError("");
+          onBought?.(next);
         } catch (e) { setError(e instanceof Error ? e.message : "Could not save this practice buy."); }
       }} className="rounded-sm bg-ink px-4 py-2 font-mono text-xs uppercase tracking-widest text-paper disabled:opacity-40">
         {canAfford ? `Buy ${formatMoney(amount)} (practice)` : "Not enough pretend cash"}

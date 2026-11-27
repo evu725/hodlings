@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { canAdvance, formatDate, formatMoney, formatPct, gameDate, holdingHistory, investedCents, moveOn, newPractice, nextDay, priceOn, readPractice, savePractice, sellAll, START_CENTS, summary, tipFor, valueCents, type Practice, type Series } from "@/lib/practice";
 import HoldingChart from "./HoldingChart";
+import PracticeAddCompany from "./PracticeAddCompany";
 import { loadPrices } from "@/lib/price-client";
 
 const up = "bg-sage text-sage-ink", down = "bg-blush text-ink";
@@ -52,7 +53,7 @@ export default function PracticePortfolio() {
     <div className="space-y-3">
       <span className="inline-block rounded-full bg-blush px-3 py-1 font-mono text-xs uppercase tracking-widest">Practice · real past prices · pretend money</span>
       <h1 className="font-serif text-5xl">Practice portfolio</h1>
-      <p className="text-faded">Start with {formatMoney(START_CENTS)} of pretend money about three months in the past. Buy companies from your results, then press Next day to replay what really happened to their stock prices, one trading day at a time.</p>
+      <p className="text-faded">Start with {formatMoney(START_CENTS)} of pretend money about three months in the past. Buy companies from your results or search for one below, then press Next day to replay what really happened to their stock prices, one trading day at a time.</p>
     </div>
 
     <section className="rounded-sm border border-rule bg-card p-5" aria-labelledby="totals">
@@ -79,7 +80,7 @@ export default function PracticePortfolio() {
 
     <section aria-label="Your practice holdings" className="space-y-3">
       {!game.holdings.length ? <p className="text-faded">
-        Nothing bought yet. <Link href="/" className="underline">Find companies</Link> and choose “Practice buying” on a result card.
+        Nothing bought yet. Search for a company below, or <Link href="/" className="underline">find companies from the brands you use</Link>.
       </p> : game.holdings.map(h => {
         const series = prices[h.ticker];
         const put = investedCents(h), value = valueCents(h, series, date), gain = value - put;
@@ -105,6 +106,8 @@ export default function PracticePortfolio() {
         </article>;
       })}
     </section>
+
+    <PracticeAddCompany owned={game.holdings.map(h => h.ticker)} onBought={next => { setGame(next); setNote(""); }} />
 
     <div className="flex flex-wrap gap-4 border-t border-rule pt-4 font-mono text-xs">
       <button type="button" className="underline underline-offset-4" onClick={() => {
