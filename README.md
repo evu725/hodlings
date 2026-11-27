@@ -1,36 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<div align="center">
 
-## Getting Started
+# hodlings
 
-First, run the development server:
+**Say it, own it.**
+
+Tell it the brands you use. See which of those companies you can own.
+
+[How it works](#how-it-works) · [Run it locally](#run-it-locally)
+
+</div>
+
+---
+
+## What it is
+
+You use brands every day: Netflix, Costco, Roblox, Instagram. Each one belongs to a company, and many of those companies sell shares you can buy.
+
+Press the mic and say something like *"I watch Netflix and shop at Costco."* hodlings finds the company behind each brand and shows you which ones you can buy a piece of today.
+
+## How it works
+
+1. **You talk or type.** You check what it heard before anything is sent.
+2. **It finds the companies.** Grok (an AI) matches brands to companies. If Grok is off, the app checks the live stock catalog and looks up who owns each brand on Wikidata, a free public database.
+3. **It checks the list.** Only companies in the real, live catalog show up, so you never see a made-up stock.
+4. **You see your results.** Save them on your device, or have them read aloud.
+
+**Optional: Gmail.** Connect Gmail and hodlings can spot brands in your receipts. It reads only the sender and subject line, never the email itself. You pick which brands to add, and the AI only sees the brand names you choose. [Details](docs/gmail.md)
+
+## Built with
+
+Next.js · React · Tailwind CSS · True Markets · Wikidata · Grok (xAI) · ElevenLabs · Gmail API
+
+## Run it locally
 
 ```bash
+git clone https://github.com/evu725/holdings.git
+cd holdings
+npm install
+cp .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open <http://localhost:3000>. It works with no keys. Add these to `.env.local` for more features:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Key | Adds |
+| --- | --- |
+| `XAI_API_KEY`, `XAI_MODEL` | Smarter brand matching |
+| `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | Reading results aloud |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GMAIL_SESSION_KEY` | Gmail receipts ([setup](docs/gmail.md)) |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Voice works best in Chrome. To deploy, import the repo on [Vercel](https://vercel.com) and add the same keys there.
 
-## Learn More
+To run the tests (needs Node 22.6 or newer):
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+node --experimental-strip-types --test tests/*.test.mjs
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+<div align="center">
+<sub>Owning a stock means owning a small piece of a company. Its price can go up or down, so start small.</sub>
+</div>
