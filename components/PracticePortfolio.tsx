@@ -57,7 +57,7 @@ export default function PracticePortfolio() {
   const playAgain = () => update(newPractice(), "Started a new practice run.");
 
   return <main className="min-h-screen bg-paper px-5 py-10 text-ink"><div className="mx-auto max-w-3xl space-y-6">
-    <Link href="/" className="font-mono text-sm underline">← Back to discovery</Link>
+    <Link href="/" className="block w-fit font-mono text-sm underline">← Back to discovery</Link>
     <div className="space-y-3">
       <h1 className="font-serif text-5xl">Practice portfolio</h1>
       <p className="text-faded">You have ${START_CENTS / 100} to practice with (not real money), starting about three months ago. Buy a company, then tap Next day to see what really happened to its price.</p>

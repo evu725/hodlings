@@ -9,7 +9,7 @@ export default function GmailSettings() {
   const router = useRouter();
   return <main className="min-h-screen bg-paper px-5 py-10 text-ink">
     <div className="mx-auto max-w-3xl space-y-6">
-      <Link href="/" className="font-mono text-sm underline">← Back to discovery</Link>
+      <Link href="/" className="block w-fit font-mono text-sm underline">← Back to discovery</Link>
       <header className="space-y-3">
         <p className="font-mono text-xs uppercase tracking-widest text-faded">Optional personalization</p>
         <h1 className="font-serif text-4xl">Discover brands from your Gmail receipts</h1>
