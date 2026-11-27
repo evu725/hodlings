@@ -51,14 +51,14 @@ export default function SayItFlow() {
       <SiteHeader onHome={startOver} disabled={busy || listening} />
 
       <main
-        className={`mx-auto flex w-full max-w-6xl flex-1 flex-col items-center px-[clamp(1rem,4vw,3rem)] py-[1vh] text-center ${
-          phase === "idle" ? "justify-center" : ""
+        className={`mx-auto flex w-full max-w-7xl flex-1 flex-col items-center px-[clamp(1rem,4vw,3rem)] py-[1vh] text-center ${
+          phase === "idle" ? "justify-center lg:grid lg:grid-cols-[1.05fr_1fr] lg:grid-rows-[1fr_auto_1fr] lg:content-center lg:gap-x-16 lg:text-left" : ""
         }`}
       >
         <h1
           className={`max-w-5xl text-balance font-serif leading-[1.05] transition-all duration-500 ${
             phase === "idle"
-              ? "text-[clamp(1.75rem,min(6vw,5.2vh),3.5rem)]"
+              ? "text-[clamp(1.75rem,min(6vw,5.2vh),3.5rem)] lg:col-start-1 lg:row-start-1 lg:self-end lg:text-[clamp(2.75rem,3.8vw,3.75rem)]"
               : "text-3xl sm:text-4xl"
           }`}
         >
@@ -66,11 +66,11 @@ export default function SayItFlow() {
           <span className="block italic">Now see which ones you can own.</span>
         </h1>
 
-        {phase === "idle" && <p className="mt-[clamp(0.5rem,1.5vh,1rem)] max-w-xl text-balance text-base text-faded">
+        {phase === "idle" && <p className="mt-[clamp(0.5rem,1.5vh,1rem)] max-w-xl text-balance text-base text-faded lg:col-start-1 lg:row-start-2 lg:mt-5 lg:text-lg">
           Tell us the apps and stores you use. We&rsquo;ll show you the companies behind them.
         </p>}
 
-        {phase !== "results" && (<div className="mt-[clamp(1rem,3vh,2rem)] flex w-full max-w-xl flex-col items-center rounded-3xl bg-card px-6 py-[clamp(1rem,2.5vh,2rem)] shadow-[0_10px_40px_rgb(63_46_39/0.08)] sm:px-10">
+        {phase !== "results" && (<div className={`mt-[clamp(1rem,3vh,2rem)] flex w-full max-w-xl flex-col items-center rounded-3xl bg-card text-center px-6 py-[clamp(1rem,2.5vh,2rem)] shadow-[0_10px_40px_rgb(63_46_39/0.08)] sm:px-10 ${phase === "idle" ? "lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-0 lg:self-center lg:justify-self-end" : ""}`}>
           <div className="mt-[14px] flex flex-col items-center gap-[calc(0.5vh+12px)]">
             {/* The extra 14px above and below leaves room for the mic's outer ring. */}
             <MicButton
@@ -208,7 +208,7 @@ export default function SayItFlow() {
 
         </div>)}
 
-        {phase === "idle" && <ol aria-label="How it works" className="mt-[clamp(0.75rem,2vh,1.75rem)] flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-sm text-faded">
+        {phase === "idle" && <ol aria-label="How it works" className="mt-[clamp(0.75rem,2vh,1.75rem)] flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-sm text-faded lg:col-start-1 lg:row-start-3 lg:mt-8 lg:flex-col lg:items-start lg:justify-start lg:self-start lg:gap-y-3 lg:text-base">
           {["Tell us what you use", "See who owns it", "Practice with $100 (not real money)"].map((step, i) => <li key={step} className="flex items-center gap-2">
             <span aria-hidden="true" className="inline-grid size-6 place-items-center rounded-full bg-card text-xs font-semibold text-ink">{i + 1}</span>{step}
           </li>)}
