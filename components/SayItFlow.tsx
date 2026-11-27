@@ -13,6 +13,8 @@ import { toFrontendMatch } from "@/lib/frontend-adapter";
 
 type Phase = "idle" | "listening" | "review" | "loading" | "results";
 const EXAMPLES = ["Roblox and Netflix", "Lululemon and Instagram"];
+// Shown beside the mic on larger screens: the whole idea at a glance.
+const EXAMPLE_OWNERS = [["Instagram", "Meta", "META"], ["YouTube", "Alphabet", "GOOGL"], ["Whole Foods", "Amazon", "AMZN"]];
 const MIC_HINTS: Record<Phase, string> = {
   idle: "Tap and tell me what you use", listening: "Listening… tap to stop",
   review: "Check what I heard, then find companies.", loading: "Finding the companies…", results: "",
@@ -66,9 +68,17 @@ export default function SayItFlow() {
           <span className="block italic">Now see which ones you can own.</span>
         </h1>
 
-        {phase === "idle" && <p className="mt-[clamp(0.5rem,1.5vh,1rem)] max-w-xl text-balance text-base text-faded lg:col-start-1 lg:row-start-2 lg:mt-5 lg:text-lg">
-          Tell us the apps and stores you use. We&rsquo;ll show you the companies behind them.
-        </p>}
+        {phase === "idle" && <figure className="hidden lg:col-start-1 lg:row-start-2 lg:mt-5 lg:block">
+          <figcaption className="text-sm text-faded">For example, the brands you use belong to companies you can own:</figcaption>
+          <ul className="mt-2.5 space-y-1.5">
+            {EXAMPLE_OWNERS.map(([brand, company, ticker]) => <li key={brand} className="flex items-center gap-3 text-base">
+              <span className="w-36 whitespace-nowrap rounded-full border border-rule bg-card/60 px-4 py-1 text-center">{brand}</span>
+              <span aria-hidden="true" className="text-faded">→</span>
+              <span className="sr-only">is owned by</span>
+              <span className="whitespace-nowrap rounded-full bg-card px-4 py-1 shadow-[0_4px_16px_rgb(63_46_39/0.06)]">{company} <span className="text-sm text-faded">{ticker}</span></span>
+            </li>)}
+          </ul>
+        </figure>}
 
         {phase !== "results" && (<div className={`mt-[clamp(1rem,3vh,2rem)] flex w-full max-w-xl flex-col items-center rounded-3xl bg-card text-center px-6 py-[clamp(1rem,2.5vh,2rem)] shadow-[0_10px_40px_rgb(63_46_39/0.08)] sm:px-10 ${phase === "idle" ? "lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-0 lg:self-center lg:justify-self-end" : ""}`}>
           <div className="mt-[14px] flex flex-col items-center gap-[calc(0.5vh+12px)]">
@@ -208,7 +218,7 @@ export default function SayItFlow() {
 
         </div>)}
 
-        {phase === "idle" && <ol aria-label="How it works" className="mt-[clamp(0.75rem,2vh,1.75rem)] flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-sm text-faded lg:col-start-1 lg:row-start-3 lg:mt-8 lg:flex-col lg:items-start lg:justify-start lg:self-start lg:gap-y-3 lg:text-base">
+        {phase === "idle" && <ol aria-label="How it works" className="mt-[clamp(0.75rem,2vh,1.75rem)] flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-sm text-faded lg:col-start-1 lg:row-start-3 lg:mt-6 lg:flex-col lg:items-start lg:justify-start lg:self-start lg:gap-y-2 lg:text-base">
           {["Tell us what you use", "See who owns it", "Practice with $100 (not real money)"].map((step, i) => <li key={step} className="flex items-center gap-2">
             <span aria-hidden="true" className="inline-grid size-6 place-items-center rounded-full bg-card text-xs font-semibold text-ink">{i + 1}</span>{step}
           </li>)}
