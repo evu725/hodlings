@@ -5,7 +5,6 @@ import Link from "next/link";
 import SaveDiscoveryButton from "./SaveDiscoveryButton";
 import GmailFloatingButton from "./GmailFloatingButton";
 import AssetCard from "./AssetCard";
-import LiveClock from "./LiveClock";
 import MicButton from "./MicButton";
 import TickerStrip from "./TickerStrip";
 import UnavailableList from "./UnavailableList";
@@ -66,7 +65,7 @@ export default function SayItFlow() {
   function startOver() { if (busy || listening) return; reset(); setReviewing(false); }
   return (
     <div className="page-wash flex min-h-dvh flex-col">
-      <header className="flex w-full items-center justify-between gap-4 px-[clamp(1rem,4vw,3rem)] py-[clamp(0.75rem,2.5vh,1.5rem)]">
+      <header className="flex w-full items-center justify-center px-[clamp(1rem,4vw,3rem)] py-[clamp(0.75rem,2.5vh,1.5rem)]">
         <button
           type="button"
           onClick={startOver}
@@ -76,7 +75,6 @@ export default function SayItFlow() {
         >
           hodlings
         </button>
-        <LiveClock />
       </header>
 
       <main
