@@ -10,7 +10,7 @@ export default function AssetCard({ asset }: { asset: MatchedAsset }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <article className="rounded-sm border border-rule bg-card p-5">
+    <article className="rounded-3xl border border-rule bg-card p-6 shadow-[0_10px_40px_rgb(63_46_39/0.06)]">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="font-serif text-2xl leading-tight">{asset.company}</h3>
@@ -20,12 +20,12 @@ export default function AssetCard({ asset }: { asset: MatchedAsset }) {
           </p>
         </div>
         {asset.tradeable ? (
-          <span className="shrink-0 rounded-full bg-sage px-2 py-0.5 font-mono text-[10px] text-sage-ink">
-            Tradeable
+          <span className="shrink-0 rounded-full bg-sage px-2 py-0.5 font-mono text-xs text-sage-ink">
+            Available
           </span>
         ) : (
-          <span className="shrink-0 rounded-full border border-rule px-2 py-0.5 font-mono text-[10px] text-faded">
-            Not tradeable yet
+          <span className="shrink-0 rounded-full border border-rule px-2 py-0.5 font-mono text-xs text-faded">
+            Not available yet
           </span>
         )}
       </div>

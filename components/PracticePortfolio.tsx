@@ -92,7 +92,7 @@ export default function PracticePortfolio() {
           aria-valuemin={0} aria-valuemax={total} aria-valuenow={game.day} aria-valuetext={`Day ${game.day} of ${total}`}>
           <div className="h-full rounded-full bg-ink transition-[width]" style={{ width: `${Math.min(100, (game.day / total) * 100)}%` }} />
         </div>
-        <p className="mt-1 text-right font-mono text-[11px] text-faded">Ends {formatDate(latest)}, the latest real prices</p>
+        <p className="mt-1 text-right font-mono text-xs text-faded">Ends {formatDate(latest)}, the latest real prices</p>
       </div>}
       <p className="mt-3 font-mono text-xs text-faded">Cash: {formatMoney(game.cashCents)}</p>
       {!ended && !game.holdings.length && (game.sold?.length ?? 0) > 0 && <p className="mt-3 text-sm">

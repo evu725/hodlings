@@ -6,7 +6,6 @@ import SaveDiscoveryButton from "./SaveDiscoveryButton";
 import GmailFloatingButton from "./GmailFloatingButton";
 import AssetCard from "./AssetCard";
 import MicButton from "./MicButton";
-import TickerStrip from "./TickerStrip";
 import UnavailableList from "./UnavailableList";
 import useDiscovery from "@/hooks/useDiscovery";
 import { discoveryText } from "@/lib/discovery";
@@ -16,32 +15,16 @@ type Phase = "idle" | "listening" | "review" | "loading" | "results";
 const EXAMPLES = ["I play Roblox and watch Netflix", "I shop at Lululemon and use Instagram"];
 const MIC_HINTS: Record<Phase, string> = {
   idle: "Tap and tell me what you use", listening: "Listening… tap to stop",
-  review: "Review your brands before continuing.", loading: "Checking the catalog…", results: "",
+  review: "Check what I heard, then find companies.", loading: "Finding the companies…", results: "",
 };
 
 export default function SayItFlow() {
   const { text: transcript, result: apiResult, emailBrands, busy, listening, speechSupported, notice, audioUrl, draftRestored, attachAudio, changeText, changeEmailBrands, startListening: beginListening, stopListening: endListening, findCompanies, createSpeech, saveDraft, reset } = useDiscovery();
   const [reviewing, setReviewing] = useState(false);
-  const [symbols, setSymbols] = useState<string[]>([]);
-  const [catalogSource, setCatalogSource] = useState<"live" | "fallback" | "unavailable" | null>(null);
   const typed = transcript;
   const setTyped = changeText;
   const result = apiResult ? toFrontendMatch(apiResult) : null;
   const phase: Phase = listening ? "listening" : result ? "results" : busy ? "loading" : reviewing || emailBrands.length || draftRestored ? "review" : "idle";
-
-  useEffect(() => {
-    const controller = new AbortController();
-    function refresh() { return fetch("/api/catalog", { signal: controller.signal, cache: "no-store" }).then(response => {
-      if (!response.ok) throw new Error("Catalog unavailable");
-      return response.json();
-    }).then(data => {
-      setSymbols(data.assets.map((asset: { symbol: string }) => asset.symbol));
-      setCatalogSource(data.source === "live" ? "live" : "fallback");
-    }).catch(() => { if (!controller.signal.aborted) setCatalogSource("unavailable"); }); }
-    void refresh();
-    const timer = setInterval(() => { void refresh(); }, 60_000);
-    return () => { controller.abort(); clearInterval(timer); };
-  }, []);
 
   // Coming back from /personalize with newly added Gmail brands: run discovery right away.
   const gmailAutoRun = useRef(false);
@@ -85,7 +68,7 @@ export default function SayItFlow() {
         <h1
           className={`max-w-5xl text-balance font-serif leading-[1.05] transition-all duration-500 ${
             phase === "idle"
-              ? "text-[clamp(1.5rem,min(8.5vw,7.5vh),7rem)]"
+              ? "text-[clamp(2rem,min(7vw,6.5vh),4.75rem)]"
               : "text-3xl sm:text-4xl"
           }`}
         >
@@ -93,29 +76,29 @@ export default function SayItFlow() {
           <span className="block italic">Now see which ones you can own.</span>
         </h1>
 
-        {phase !== "results" && (
-          <div className="mt-[calc(3vh+14px)] flex flex-col items-center gap-[calc(1.25vh+14px)]">
+        {phase === "idle" && <p className="mt-4 max-w-xl text-balance text-lg text-faded">
+          Tell us the apps and stores you use. We&rsquo;ll show you the companies behind them, and you can practice investing with $100 (not real money).
+        </p>}
+
+        {phase !== "results" && (<div className="mt-8 flex w-full max-w-xl flex-col items-center rounded-3xl bg-card px-6 py-8 shadow-[0_10px_40px_rgb(63_46_39/0.08)] sm:px-10">
+          <div className="mt-[14px] flex flex-col items-center gap-[calc(1vh+14px)]">
             {/* The extra 14px above and below leaves room for the mic's outer ring. */}
             <MicButton
               listening={phase === "listening"}
               disabled={busy || speechSupported === false}
               onClick={phase === "listening" ? stopListening : startListening}
             />
-            <p className="font-mono text-[clamp(0.8125rem,1.3vw,1rem)] text-faded" aria-live="polite">
+            <p className="text-lg" aria-live="polite">
               {MIC_HINTS[phase]}
             </p>
           </div>
-        )}
-
-        {phase !== "results" && <p className="mt-3 max-w-xl font-mono text-xs text-faded">
-          {speechSupported === false ? "Voice input is unavailable here. Type below or try Chrome or Edge." : "Your browser may send audio to its speech recognition provider. Listening starts only when you press the mic."}
-        </p>}
-        <p role="status" aria-live="polite" className="mt-4 max-w-xl font-mono text-sm">{notice}</p>
+          {speechSupported === false && <p className="mt-2 text-sm text-faded">Voice isn&rsquo;t available in this browser. Type below instead, or try Chrome or Edge.</p>}
+          <p role="status" aria-live="polite" className="mt-2 max-w-xl text-sm empty:hidden">{notice}</p>
 
         {phase === "idle" && (
           <>
             <form
-              className="mt-[3vh] flex w-full max-w-xl items-center border-b border-ink/30 focus-within:border-ink"
+              className="mt-6 flex w-full items-center gap-2 rounded-full border border-rule bg-paper p-1.5 pl-5 focus-within:border-ink/40"
               onSubmit={(e) => {
                 e.preventDefault();
                 findStocks(typed);
@@ -129,22 +112,23 @@ export default function SayItFlow() {
                 value={typed}
                 maxLength={2000}
                 onChange={(e) => setTyped(e.target.value)}
-                placeholder="or type it: “I watch Netflix…”"
-                className="min-w-0 flex-1 bg-transparent py-2 font-mono text-[clamp(0.8125rem,1.3vw,1rem)] placeholder:text-faded focus:outline-none"
+                placeholder="Or type: “I watch Netflix”"
+                className="min-w-0 flex-1 bg-transparent py-2 text-base placeholder:text-faded focus:outline-none"
               />
               <button
                 type="submit"
-                aria-label="Find my stocks"
-                className="px-2 font-mono text-lg hover:text-faded disabled:opacity-30"
+                aria-label="Find companies"
+                className="shrink-0 rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-paper hover:bg-ink/85 disabled:opacity-30 sm:px-5"
                 disabled={!discoveryText(typed, emailBrands)}
               >
-                →
+                <span aria-hidden="true" className="sm:hidden">→</span>
+                <span aria-hidden="true" className="hidden sm:inline">Find companies</span>
               </button>
             </form>
 
-            <div className="mt-[3vh] flex w-full flex-col items-center gap-2">
-              <span className="font-mono text-xs text-faded">
-                Or try one
+            <div className="mt-6 flex w-full flex-col items-center gap-2">
+              <span className="text-sm text-faded">
+                Not sure what to say? Try one:
               </span>
               <div className="flex flex-wrap justify-center gap-2">
                 {EXAMPLES.map((example) => (
@@ -152,7 +136,7 @@ export default function SayItFlow() {
                     key={example}
                     type="button"
                     onClick={() => findStocks(example)}
-                    className="rounded-full border border-ink/20 bg-card px-4 py-[clamp(0.375rem,1vh,0.5rem)] text-[clamp(0.8125rem,1.3vw,1rem)] hover:border-ink"
+                    className="rounded-full border border-rule bg-card px-4 py-2 text-sm hover:border-ink/40"
                   >
                     {example}
                   </button>
@@ -194,20 +178,20 @@ export default function SayItFlow() {
               rows={3}
               className="mt-2 w-full resize-none rounded-sm border border-rule bg-card p-4 font-mono text-base focus:border-ink focus:outline-none"
             />
-            {!!emailBrands.length && <p className="mt-2 font-mono text-sm">Plus from Gmail: {emailBrands.join(", ")}</p>}
-            <p className="mt-2 font-mono text-xs text-faded">Enter to discover · Shift+Enter for a new line</p>
+            {!!emailBrands.length && <p className="mt-2 text-sm">Plus from Gmail: {emailBrands.join(", ")}</p>}
+            <p className="mt-2 text-xs text-faded">Press Enter to find companies · Shift+Enter for a new line</p>
             <div className="mt-4 flex flex-wrap gap-3">
               <button
                 type="submit"
                 disabled={!discoveryText(transcript, emailBrands)}
-                className="rounded-sm bg-ink px-5 py-3 font-mono text-sm text-paper hover:bg-ink/85 disabled:opacity-40"
+                className="rounded-full bg-ink px-6 py-3 text-sm font-semibold text-paper hover:bg-ink/85 disabled:opacity-40"
               >
-                Find my stocks →
+                Find companies
               </button>
               <button
                 type="button"
                 onClick={startListening}
-                className="rounded-sm border border-ink/30 px-5 py-3 font-mono text-sm hover:border-ink"
+                className="rounded-full border border-rule px-6 py-3 text-sm hover:border-ink/40"
               >
                 Say it again
               </button>
@@ -217,7 +201,7 @@ export default function SayItFlow() {
 
         {phase === "loading" && (
           <div className="mt-10 w-full max-w-sm space-y-3 text-left font-mono text-xs text-faded">
-            {["Reading your reviewed brands", "Finding parent companies", "Checking the available catalog"].map(
+            {["Reading your brands", "Finding who owns them", "Checking which ones you can own"].map(
               (step, i) => (
                 <p
                   key={step}
@@ -232,6 +216,19 @@ export default function SayItFlow() {
           </div>
         )}
 
+        </div>)}
+
+        {phase === "idle" && <ol className="mt-10 grid w-full max-w-3xl gap-4 text-left sm:grid-cols-3">
+          {[
+            ["Tell us what you use", "Say or type the apps, games and stores in your life."],
+            ["See who owns them", "We find the company behind each brand, like Instagram → Meta."],
+            ["Practice with $100", "Buy a piece with $100 that isn't real money, then watch what really happened."],
+          ].map(([title, body], i) => <li key={title} className="rounded-3xl bg-card/70 p-5">
+            <p className="text-sm font-semibold"><span className="mr-2 inline-grid size-7 place-items-center rounded-full bg-blush text-sm">{i + 1}</span>{title}</p>
+            <p className="mt-2 text-sm text-faded">{body}</p>
+          </li>)}
+        </ol>}
+
         {phase === "results" && result && (
           <div className="mt-10 w-full text-left">
             <p className="font-mono text-xs text-faded">
@@ -244,9 +241,9 @@ export default function SayItFlow() {
               {result.spokenSummary}
             </p>
 
-            <p className="mt-3 font-mono text-xs text-faded">{apiResult?.source === "grok" ? "Explanations generated with Grok." : "Matched using the curated brand catalog."}</p>
+            {apiResult?.source === "grok" && <p className="mt-3 text-xs text-faded">Explanations written by AI (Grok).</p>}
             {!!result.available.length && <SaveDiscoveryButton key={result.available.map(asset => asset.symbol).join(",")} companies={result.available.map(asset => ({ symbol: asset.ticker, company: asset.company, why: asset.why }))} />}
-            <button type="button" disabled={busy} onClick={createSpeech} className="mt-4 rounded-sm border border-ink/30 px-5 py-3 font-mono text-sm disabled:opacity-40">{busy ? "Creating audio…" : "Create spoken summary"}</button>
+            <button type="button" disabled={busy} onClick={createSpeech} className="mt-4 rounded-full border border-rule bg-card px-5 py-3 text-sm disabled:opacity-40">{busy ? "Creating audio…" : "Read it out loud"}</button>
             {audioUrl && <audio ref={attachAudio} controls src={audioUrl} className="mt-4 w-full" aria-label="Spoken discovery summary" />}
 
             {result.available.length > 0 && (
@@ -267,7 +264,7 @@ export default function SayItFlow() {
             <button
               type="button"
               onClick={startOver}
-              className="mt-10 rounded-sm border border-ink/30 px-5 py-3 font-mono text-sm hover:border-ink"
+              className="mt-10 rounded-full border border-rule bg-card px-6 py-3 text-sm hover:border-ink/40"
             >
               ← Start over
             </button>
@@ -275,13 +272,11 @@ export default function SayItFlow() {
         )}
       </main>
 
-      <footer className="mx-auto mb-6 w-full max-w-3xl space-y-3 px-[clamp(1rem,4vw,3rem)] text-center font-mono text-xs text-faded">
+      <footer className="mx-auto mb-8 mt-10 w-full max-w-3xl space-y-3 px-[clamp(1rem,4vw,3rem)] pb-16 text-center text-xs text-faded sm:pb-0">
         <p className="space-x-4"><Link href="/saved" className="underline underline-offset-4">Saved discoveries</Link><Link href="/practice" className="underline underline-offset-4">Practice portfolio</Link></p>
         {!!emailBrands.length && <p>{emailBrands.length} reviewed Gmail {emailBrands.length === 1 ? "brand" : "brands"} included. <button type="button" disabled={busy || listening} onClick={() => { changeEmailBrands([]); setReviewing(true); }} className="underline disabled:opacity-40">Clear</button></p>}
-        {catalogSource && <p>{catalogSource === "live" ? "● Live True Markets catalog · refreshes every 60s" : catalogSource === "fallback" ? "Saved catalog · live connection unavailable" : "Catalog connection unavailable"}</p>}
-        <p>Reviewed input may be sent to Grok, and words from it to Wikidata to look up brand owners. Educational discovery, not investment advice.</p>
+        <p>For learning only, not investment advice. Voice uses your browser&rsquo;s speech service, and brand names may be looked up with Grok or Wikidata.</p>
       </footer>
-      <TickerStrip symbols={symbols} />
       <GmailFloatingButton disabled={busy || listening} onNavigate={saveDraft} />
     </div>
   );

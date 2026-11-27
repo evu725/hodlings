@@ -86,11 +86,11 @@ export default function HoldingChart({ history, company }: { history: HistoryPoi
         <p className="text-faded">Closed at ${shown.close.toFixed(2)}</p>
       </div>}
     </div>
-    <div className="mt-1 flex justify-between font-mono text-[11px] text-faded">
+    <div className="mt-1 flex justify-between font-mono text-xs text-faded">
       <span>{formatDate(history[0].date)}</span>
       <span>{formatDate(last.date)}</span>
     </div>
-    <div className="mt-2 flex flex-wrap items-center gap-4 font-mono text-[11px] text-faded">
+    <div className="mt-2 flex flex-wrap items-center gap-4 font-mono text-xs text-faded">
       <span className="flex items-center gap-1.5"><span aria-hidden="true" className="inline-block h-0.5 w-4 rounded-full bg-ink" />Your money</span>
       <span className="flex items-center gap-1.5"><span aria-hidden="true" className="inline-block h-px w-4 bg-faded opacity-60" />What you put in</span>
       <details className="ml-auto">

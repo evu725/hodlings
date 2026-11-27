@@ -56,7 +56,7 @@ export default function PracticeBuy({ ticker, company, onBought }: { ticker: str
   return <div className="mt-4 rounded-sm border border-rule p-4">
     <div className="flex flex-wrap items-baseline justify-between gap-2">
       <p className="font-medium">Practice buy: {company} ({ticker})</p>
-      <span className="rounded-full bg-blush px-2 py-0.5 font-mono text-[10px]">Practice · real past prices</span>
+      <span className="rounded-full bg-blush px-2 py-0.5 font-mono text-xs">Practice · real past prices</span>
     </div>
     <p className="mt-2 font-mono text-xs">
       {price ? <>Practice date: {formatDate(date)} · {ticker} closed at <strong>${price.close.toFixed(2)}</strong></> : <>No price yet for {formatDate(date)}.</>}

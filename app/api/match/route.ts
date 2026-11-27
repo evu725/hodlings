@@ -32,8 +32,8 @@ async function matchLocal(text: string): Promise<ModelResult> {
 
 function normalizeWhy(brand: string, parent: string): string {
   const a = brand.toLowerCase(), b = parent.toLowerCase();
-  if (a === b) return `${brand} is a publicly traded company`;
-  return b.startsWith(a) ? `${parent} is the company behind ${brand}` : `${brand} is owned by ${parent}`;
+  if (a === b) return `You can own a small piece of ${brand}.`;
+  return b.startsWith(a) ? `${brand} is run by ${parent}. You can own a small piece of it.` : `${brand} is owned by ${parent}. You can own a small piece of ${parent}.`;
 }
 
 async function catalogPromptList(): Promise<string> {
