@@ -4,8 +4,8 @@ Open `/personalize` on the running Next.js app. This feature is independent of
 the homepage so it can be linked from the teammate-owned frontend without replacing it.
 The voice-first homepage (also available at `/discover`) links here as an optional
 addition to speech/typed discovery; see [voice integration](voice-integration.md).
-No Express service or trading credentials are needed. `html-to-text` converts HTML
-email bodies to searchable text without executing HTML or loading remote content.
+No Express service or trading credentials are needed. Only the From and Subject
+headers of receipt emails are read; message bodies are never downloaded.
 
 ## Google setup (required for a real mailbox)
 
@@ -51,28 +51,31 @@ See [scopes](https://developers.google.com/workspace/gmail/api/auth/scopes) and
 
 The permission Google grants is read-only access to the mailbox, **not a
 receipt-only permission**. `gmail.metadata` cannot search using `q`, so the
-scanner requests `gmail.readonly`. Existing connections already have the scope
-needed to read message bodies; no additional Google scope is requested.
+scanner requests `gmail.readonly`, then fetches each match with `format=metadata`
+(From and Subject headers only).
 See [message search](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/list)
 and [message retrieval](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/get).
 
 Only explicit scans run: a fixed 90-day receipt-subject query, maximum 50 unique
-messages, five `format=full` message requests at a time. Both subjects and inline
-plain-text/HTML MIME bodies are searched. This still searches receipt-like emails,
-not the whole inbox. Body decoding is capped at 128 KiB, 100 MIME parts and 12
-nesting levels per message. HTML is converted to text, with scripts, styles,
-image tags and link target URLs excluded. File attachments and attached emails
-are skipped; no attachment retrieval endpoints are called. Body data exposed
-only through an attachment ID is not retrieved. Messages with no readable body
-can still match by subject. Additional pages are not fetched; `truncated` tells
-the UI there may be more. Subjects and bodies pass through server memory and are
-not logged, stored, or sent to AI. Only brand names, curated parent/symbol hints
-and message counts leave the scanner. A brand counts at most once per message,
-even when repeated in both MIME alternatives or subject and body. Mentions may
-be promotional, spoofed, forwarded, or not indicate a completed purchase.
+messages, five `format=metadata` requests at a time (From and Subject headers
+only). Bodies and attachments are never requested. Additional pages are not
+fetched; `truncated` tells the UI there may be more. Headers pass through server
+memory and are not logged, stored, or sent to AI. A company counts at most once
+per message. Matches may be promotional, spoofed, forwarded, or not indicate a
+completed purchase.
 
-Brand detection reuses `data/brands.json` deterministically. No AI reads email
-content. Nothing is selected by default. Only after review, the UI posts the
+Brand detection has no hand-written list (`lib/brand-resolver.ts`):
+
+- **Subject words** (e.g. "Spotify" in "Your Spotify receipt") are matched only
+  against company names in the live True Markets catalog, on this server.
+- **Sender names** come from the sender's domain (`spotify` from
+  `no-reply@spotify.com`) and its display name when it agrees with the domain.
+  These are looked up on [Wikidata](https://query.wikidata.org/) to find the
+  owning company and its ticker (Hulu → Disney → DIS). Senders on personal
+  mailbox domains (gmail.com, outlook.com, icloud.com, …) are never looked up,
+  and a display name that doesn't match the domain (a person's name) is dropped.
+
+No AI reads email content. Nothing is selected by default. Only after review, the UI posts the
 selected brand names to the existing `/api/match` endpoint. That endpoint may use
 Grok if configured; no email text is passed to it. Results are discovery matches,
 not a portfolio allocation or risk/suitability recommendation. Review state and

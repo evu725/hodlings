@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import brands from "@/data/brands.json";
+import { resolveBrands } from "@/lib/brand-resolver";
 import { GMAIL_SCOPE, GmailError, googleJson, newAuthorization, scanReceiptEmails, seal, stateMatches, unseal } from "@/lib/gmail-core";
 import { cookieOptions, gmailConfig, gmailSession, requireSameOrigin, SESSION_COOKIE, STATE_COOKIE, type OAuthState } from "@/lib/gmail";
 
@@ -101,7 +101,7 @@ export async function POST(request: Request, context: Context) {
     for (const [key, value] of scans) if (!value.busy && Date.now() - value.at > 60_000) scans.delete(key);
     if (scans.size >= 1000) throw new GmailError("SCAN_BUSY", 429);
     scans.set(session.accessToken, { at: Date.now(), busy: true });
-    try { return json(await scanReceiptEmails(session.accessToken, brands)); }
+    try { return json(await scanReceiptEmails(session.accessToken, resolveBrands)); }
     finally { const current = scans.get(session.accessToken); if (current) current.busy = false; }
   } catch (error) { return errorResponse(error); }
 }

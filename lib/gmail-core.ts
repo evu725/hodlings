@@ -1,10 +1,11 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { compile } from "html-to-text";
 
 export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
 export const RECEIPT_QUERY = 'newer_than:90d -in:spam -in:trash {subject:receipt subject:invoice subject:"order confirmation" subject:"subscription renewal" subject:"payment received"}';
 export type BrandHint = { brand: string; parent: string; symbol: string | null };
 export type BrandSignal = BrandHint & { receiptCount: number };
+/** Resolves names to companies; `wikidata: false` must keep the lookup on this server. */
+export type BrandResolver = (names: string[], options?: { wikidata?: boolean }) => Promise<Map<string, BrandHint | null>>;
 export type GmailPart = {
   mimeType?: string;
   filename?: string;
@@ -57,70 +58,66 @@ export function newAuthorization(clientId: string, redirectUri: string) {
 }
 
 const normalize = (value: string) => value.normalize("NFKC").toLowerCase().replace(/[\u200B-\u200D\uFEFF]/g, "").replace(/\s+/gu, " ");
-const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const MAX_BODY_BYTES = 128 * 1024;
-const htmlText = compile({
-  wordwrap: false,
-  limits: { maxInputLength: MAX_BODY_BYTES, maxDepth: 40, maxChildNodes: 5000 },
-  selectors: [
-    { selector: "a", options: { ignoreHref: true } },
-    ...["img", "script", "style", "head", "iframe", "object", "svg"].map(selector => ({ selector, format: "skip" })),
-  ],
-});
+const header = (message: GmailMessage, name: string) =>
+  message.payload?.headers?.find(h => h.name?.toLowerCase() === name)?.value?.slice(0, 500) ?? "";
 
-// Decode only inline text MIME parts. Never execute HTML, load remote resources,
-// retrieve attachment bodies, or return content to the browser/AI.
-export function messageBodyText(payload: GmailPart | undefined): string {
-  const texts: string[] = [];
-  let remaining = MAX_BODY_BYTES;
-  let visited = 0;
-  function visit(part: GmailPart, depth: number) {
-    if (depth > 12 || visited++ >= 100 || remaining <= 0) return;
-    const disposition = part.headers?.find(h => h.name?.toLowerCase() === "content-disposition")?.value ?? "";
-    if (part.filename || /^attachment\b/i.test(disposition)) return;
-    const mime = part.mimeType?.toLowerCase();
-    if (mime === "message/rfc822") return;
-    if (mime === "text/plain" || mime === "text/html") {
-      const data = part.body?.data;
-      if (data && /^[A-Za-z0-9_\-+/]*={0,2}$/.test(data)) {
-        // Limit decoding before allocating a potentially huge body buffer.
-        const prefix = data.slice(0, Math.ceil(remaining / 3) * 4);
-        const bytes = Buffer.from(prefix, "base64url").subarray(0, remaining);
-        remaining -= bytes.length;
-        const contentType = part.headers?.find(h => h.name?.toLowerCase() === "content-type")?.value ?? "";
-        const charset = /charset\s*=\s*["']?([^\s;"']+)/i.exec(contentType)?.[1] ?? "utf-8";
-        let text: string;
-        try { text = new TextDecoder(charset).decode(bytes); }
-        catch { text = bytes.toString("utf8"); }
-        texts.push(mime === "text/html" ? htmlText(text) : text);
-      }
-    }
-    for (const child of part.parts ?? []) {
-      if (visited >= 100 || remaining <= 0) break;
-      visit(child, depth + 1);
-    }
-  }
-  if (payload) visit(payload, 0);
-  return texts.join("\n").slice(0, MAX_BODY_BYTES);
+// Personal mailbox providers: a sender here is a person, not a store, and is never looked up.
+const PERSONAL_DOMAINS = new Set(["gmail", "googlemail", "yahoo", "ymail", "outlook", "hotmail", "live", "msn",
+  "icloud", "me", "mac", "aol", "proton", "protonmail", "pm", "gmx", "zoho", "yandex", "mail", "fastmail", "hey"]);
+const SENDER_NOISE = /\b(no-?reply|do-?not-?reply|receipts?|orders?|order confirmation|billing|payments?|invoices?|notifications?|support|team|store|shop|customer service|accounts?|info|hello|news|via)\b/gi;
+
+// "Spotify <no-reply@spotify.com>" -> ["Spotify", "spotify"].
+export function senderNames(from: string): string[] {
+  const address = /<([^>]+)>/.exec(from)?.[1] ?? (from.includes("@") ? from.trim() : "");
+  const domainParts = (address.split("@")[1] ?? "").toLowerCase().split(".").filter(Boolean);
+  // email.uber.com -> uber; amazon.co.uk -> amazon
+  const label = domainParts.length >= 3 && ["co", "com", "net", "org"].includes(domainParts.at(-2)!) ? domainParts.at(-3) : domainParts.at(-2);
+  if (label && PERSONAL_DOMAINS.has(label)) return [];
+  const display = from.replace(/<[^>]*>/, "").replace(/["']/g, "").replace(SENDER_NOISE, " ").replace(/[^\p{L}\p{N}&.+-]+/gu, " ").trim();
+  // Use the display name only when it agrees with the domain ("Uber" <noreply@uber.com>),
+  // so a person's name ("Jane Doe" <jane@shop.com>) is never looked up.
+  const compact = display.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  const agrees = Boolean(label && compact && (compact.includes(label) || label.includes(compact)));
+  return [...new Set([agrees ? display : "", label ?? ""].filter(name => name.length >= 2 && name.length <= 60 && !name.includes("@")))];
+}
+// Subject words between generic receipt words: "Your Spotify receipt" -> ["Spotify"].
+const SUBJECT_NOISE = /\b(your|you|the|a|an|for|from|of|on|at|to|with|is|has|been|was|thanks|thank|order|orders|confirmation|confirmed|receipt|receipts|invoice|payment|received|subscription|renewal|renewed|purchase|#?\d[\w-]*)\b/gi;
+export function subjectNames(subject: string): string[] {
+  return [...new Set(subject.replace(SUBJECT_NOISE, ",").split(/[,:;|!?()\[\]-]+/).map(part => part.trim()).filter(part => part.length >= 2 && part.length <= 40))];
 }
 
-export function extractSignals(messages: GmailMessage[], hints: BrandHint[]): BrandSignal[] {
-  const counts = new Map<string, BrandSignal>();
+const RECEIPT_SUBJECT = /\b(receipt|invoice|order confirmation|subscription renewal|payment received)\b/;
+
+/**
+ * Brands from receipt emails, using only the From and Subject headers.
+ * Sender names may be looked up on Wikidata (company names, never personal addresses);
+ * subject words are matched against the stock catalog on this server only.
+ */
+export async function extractSignals(messages: GmailMessage[], resolve: BrandResolver): Promise<BrandSignal[]> {
+  const perMessage: { senders: string[]; subjects: string[] }[] = [];
   const seen = new Set<string>();
   for (const message of messages) {
     if (!message.id || seen.has(message.id)) continue;
     seen.add(message.id);
-    const subject = normalize(message.payload?.headers?.find(h => h.name?.toLowerCase() === "subject")?.value ?? "").slice(0, 2000);
+    const subject = header(message, "subject");
     // Search results are hints, not proof of a purchase. Recheck receipt-like subjects.
-    if (!/\b(receipt|invoice|order confirmation|subscription renewal|payment received)\b/.test(subject)) continue;
-    const text = `${subject}\n${normalize(messageBodyText(message.payload))}`;
-    for (const hint of hints) {
-      const pattern = new RegExp(`(?<![\\p{L}\\p{N}])${escape(normalize(hint.brand))}(?![\\p{L}\\p{N}])`, "u");
-      if (!pattern.test(text)) continue;
-      const key = normalize(hint.brand);
+    if (!RECEIPT_SUBJECT.test(normalize(subject))) continue;
+    perMessage.push({ senders: senderNames(header(message, "from")), subjects: subjectNames(subject) });
+  }
+  const [bySender, bySubject] = await Promise.all([
+    resolve([...new Set(perMessage.flatMap(m => m.senders))]),
+    resolve([...new Set(perMessage.flatMap(m => m.subjects))], { wikidata: false }),
+  ]);
+  const counts = new Map<string, BrandSignal>();
+  for (const message of perMessage) {
+    const found = new Map<string, BrandHint>();
+    for (const name of message.senders) { const hint = bySender.get(name); if (hint) found.set(hint.symbol ?? normalize(hint.parent), hint); }
+    for (const name of message.subjects) { const hint = bySubject.get(name); if (hint) found.set(hint.symbol ?? normalize(hint.parent), hint); }
+    // A company counts at most once per message.
+    for (const [key, hint] of found) {
       const existing = counts.get(key);
       if (existing) existing.receiptCount++;
-      else counts.set(key, { ...hint, receiptCount: 1 });
+      else counts.set(key, { brand: hint.brand, parent: hint.parent, symbol: hint.symbol, receiptCount: 1 });
     }
   }
   return [...counts.values()].sort((a, b) => b.receiptCount - a.receiptCount || a.brand.localeCompare(b.brand));
@@ -132,7 +129,7 @@ export async function googleJson(url: string | URL, options: RequestInit, fetche
   return response.json();
 }
 
-export async function scanReceiptEmails(token: string, hints: BrandHint[], fetcher: typeof fetch = fetch) {
+export async function scanReceiptEmails(token: string, resolve: BrandResolver, fetcher: typeof fetch = fetch) {
   const listUrl = new URL("https://gmail.googleapis.com/gmail/v1/users/me/messages");
   listUrl.search = new URLSearchParams({ q: RECEIPT_QUERY, maxResults: "50", fields: "messages/id,nextPageToken" }).toString();
   const options = { headers: { Authorization: `Bearer ${token}` } };
@@ -140,14 +137,14 @@ export async function scanReceiptEmails(token: string, hints: BrandHint[], fetch
   const ids = [...new Set((list.messages ?? []).map(item => item.id))].slice(0, 50);
   const messages: GmailMessage[] = [];
   // Five requests at a time, at most 50 receipt emails per explicit scan.
-  // FULL supplies inline MIME text; attachment endpoints are never called.
+  // Only the From and Subject headers are requested; message bodies are never downloaded.
   for (let i = 0; i < ids.length; i += 5) {
     const batch = await Promise.all(ids.slice(i, i + 5).map(async id => {
       const url = new URL(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(id)}`);
-      url.search = new URLSearchParams({ format: "full", fields: "id,payload" }).toString();
+      url.search = new URLSearchParams([["format", "metadata"], ["metadataHeaders", "From"], ["metadataHeaders", "Subject"], ["fields", "id,payload/headers"]]).toString();
       return await googleJson(url, options, fetcher) as GmailMessage;
     }));
     messages.push(...batch);
   }
-  return { signals: extractSignals(messages, hints), scannedCount: messages.length, truncated: Boolean(list.nextPageToken), windowDays: 90 };
+  return { signals: await extractSignals(messages, resolve), scannedCount: messages.length, truncated: Boolean(list.nextPageToken), windowDays: 90 };
 }

@@ -54,8 +54,8 @@ export default function GmailPersonalization({ onBrandsChange, onBeforeConnect, 
         </header>}
         <section aria-labelledby="privacy" className="rounded-2xl border border-rule bg-card p-6 space-y-4">
           <h2 id="privacy" className="text-xl font-semibold">Your email, your choice</h2>
-          <p>When you choose Scan receipt emails, we search the last 90 days and read the subjects and body text of up to 50 receipt, invoice, order confirmation, or subscription renewal emails. Long messages may be shortened; attachments are skipped.</p>
-          <p>Google grants read-only mailbox access; it cannot limit this permission to receipts. Email text is matched locally against our existing brand list, never sent to AI or saved. Only detected brands and counts appear here.</p>
+          <p>When you choose Scan receipt emails, we search the last 90 days and read only the sender and subject line of up to 50 receipt, invoice, order confirmation, or subscription renewal emails. Message bodies and attachments are never downloaded.</p>
+          <p>Google grants read-only mailbox access; it cannot limit this permission to receipts. Subject lines are matched against the live stock catalog on our server only. Company sender names (like “spotify” from spotify.com) may be looked up on Wikidata, a public database, to find the parent company; personal email addresses are never looked up. Nothing is sent to AI or saved. Only detected brands and counts appear here.</p>
           <p>Nothing affects discovery until you review and select brands. Approved brand names may be sent to Grok by the existing discovery service. No email text is sent.</p>
           <p className="text-sm text-faded">The connection lasts up to 55 minutes. You can disconnect at any time. Closing this page does not revoke Google permission.</p>
           {!status && <p>Checking connection…</p>}
@@ -84,9 +84,9 @@ export default function GmailPersonalization({ onBrandsChange, onBeforeConnect, 
         <p role="status" aria-live="polite">{notice}</p>
         {scan && <section className="rounded-2xl border border-rule bg-card p-6 space-y-4">
           <h2 className="text-xl font-semibold">Review detected brands</h2>
-          <p>Checked the subjects and available body text of {scan.scannedCount} receipt emails from the last {scan.windowDays} days.{scan.truncated ? " More receipts exist; this scan covers only the first 50 results." : ""}</p>
+          <p>Checked the senders and subjects of {scan.scannedCount} receipt emails from the last {scan.windowDays} days.{scan.truncated ? " More receipts exist; this scan covers only the first 50 results." : ""}</p>
           <p className="text-sm text-faded">A mention can be mistaken or promotional. Counts represent matching messages, not verified purchases or spending.</p>
-          {!scan.signals.length && <p>No brands from our current brand list were found in these receipt emails. You can still use the main brand discovery flow.</p>}
+          {!scan.signals.length && <p>No companies were recognized in these receipt emails. You can still use the main brand discovery flow.</p>}
           <fieldset className="space-y-2" disabled={busy || disabled}>
             <legend className="mb-2 font-medium">Select brands to explore</legend>
             {scan.signals.map(signal => <label key={signal.brand} className="flex items-center gap-3 rounded-lg border border-rule p-3">
