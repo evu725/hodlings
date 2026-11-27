@@ -34,8 +34,8 @@ Next.js · React · Tailwind CSS · True Markets · Wikidata · Grok (xAI) · El
 ## Run it locally
 
 ```bash
-git clone https://github.com/evu725/holdings.git
-cd holdings
+git clone https://github.com/evu725/hodlings.git
+cd hodlings
 npm install
 cp .env.example .env.local
 npm run dev
