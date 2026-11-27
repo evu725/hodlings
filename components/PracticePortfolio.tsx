@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { canAdvance, formatDate, formatMoney, formatPct, gameDate, moveOn, newPractice, nextDay, priceOn, readPractice, savePractice, sellAll, START_CENTS, summary, tipFor, valueCents, type Practice, type Series } from "@/lib/practice";
+import { canAdvance, formatDate, formatMoney, formatPct, gameDate, holdingHistory, investedCents, moveOn, newPractice, nextDay, priceOn, readPractice, savePractice, sellAll, START_CENTS, summary, tipFor, valueCents, type Practice, type Series } from "@/lib/practice";
+import HoldingChart from "./HoldingChart";
 import { loadPrices } from "@/lib/price-client";
 
 const up = "bg-sage text-sage-ink", down = "bg-blush text-ink";
@@ -81,13 +82,14 @@ export default function PracticePortfolio() {
         Nothing bought yet. <Link href="/" className="underline">Find companies</Link> and choose “Practice buying” on a result card.
       </p> : game.holdings.map(h => {
         const series = prices[h.ticker];
-        const value = valueCents(h, series, date), gain = value - h.investedCents;
+        const put = investedCents(h), value = valueCents(h, series, date), gain = value - put;
         const price = series && priceOn(series, date), move = series ? moveOn(series, date) : null;
-        return <article key={h.ticker} className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-rule bg-card p-4">
+        return <article key={h.ticker} className="rounded-sm border border-rule bg-card p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h2 className="font-serif text-xl">{h.company} <span className="font-mono text-sm text-faded">{h.ticker}</span></h2>
             <p className="mt-1 font-mono text-xs text-faded">
-              Put in {formatMoney(h.investedCents)} → now {formatMoney(value)} ({gain >= 0 ? "+" : ""}{formatMoney(gain)})
+              Put in {formatMoney(put)} → now {formatMoney(value)} ({gain >= 0 ? "+" : ""}{formatMoney(gain)})
               {price && <> · closed at ${price.close.toFixed(2)}</>}
             </p>
           </div>
@@ -98,6 +100,8 @@ export default function PracticePortfolio() {
             <button type="button" disabled={!series} onClick={() => update(sellAll(game, h.ticker, series), `Sold ${h.company} for ${formatMoney(value)} (practice).`)}
               className="rounded-sm border border-ink/30 px-3 py-1.5 font-mono text-xs hover:border-ink disabled:opacity-40">Sell all</button>
           </div>
+          </div>
+          {series && <HoldingChart history={holdingHistory(h, series, date)} company={h.company} />}
         </article>;
       })}
     </section>

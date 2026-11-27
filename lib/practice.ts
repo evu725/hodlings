@@ -9,9 +9,11 @@ export const START_WEEKDAYS_AGO = 65; // about three months of trading days
 const MAX_HOLDINGS = 30;
 
 export type Series = PricePoint[];
-// `units` = how much of the stock the dollars bought, measured in adjusted price
+// Each buy is a lot. `units` = how much stock the dollars bought, measured in adjusted price
 // (so splits and dividends don't distort the replay).
-export type Holding = { ticker: string; company: string; investedCents: number; units: number };
+export type Lot = { date: string; cents: number; units: number };
+export type Holding = { ticker: string; company: string; lots: Lot[] };
+const MAX_LOTS = 100;
 export type Practice = { startDate: string; day: number; cashCents: number; holdings: Holding[] };
 type Store = Pick<Storage, "getItem" | "setItem">;
 
@@ -44,9 +46,23 @@ export function moveOn(series: Series, date: string): number | null {
   const index = series.findIndex(point => point.date === date);
   return index > 0 ? series[index].adj / series[index - 1].adj - 1 : null;
 }
+/** Dollars put in as of `date` (all buys if no date). */
+export function investedCents(holding: Holding, date?: string): number {
+  return holding.lots.reduce((sum, lot) => (!date || lot.date <= date ? sum + lot.cents : sum), 0);
+}
+/** What the holding was worth at the close on `date`. */
 export function valueCents(holding: Holding, series: Series | undefined, date: string): number {
   const price = series && priceOn(series, date);
-  return price ? Math.round(holding.units * price.adj) : holding.investedCents;
+  if (!price) return investedCents(holding, date);
+  const units = holding.lots.reduce((sum, lot) => (lot.date <= date ? sum + lot.units : sum), 0);
+  return Math.round(units * price.adj);
+}
+export type HistoryPoint = { date: string; valueCents: number; investedCents: number; close: number };
+/** One point per real trading day from the first buy up to `date`: for the holding's chart. */
+export function holdingHistory(holding: Holding, series: Series, date: string): HistoryPoint[] {
+  const first = holding.lots.reduce((min, lot) => (lot.date < min ? lot.date : min), holding.lots[0]?.date ?? date);
+  return series.filter(p => p.date >= first && p.date <= date)
+    .map(p => ({ date: p.date, valueCents: valueCents(holding, series, p.date), investedCents: investedCents(holding, p.date), close: p.close }));
 }
 
 export function buy(game: Practice, company: { ticker: string; company: string }, cents: number, series: Series): Practice {
@@ -54,12 +70,13 @@ export function buy(game: Practice, company: { ticker: string; company: string }
   if (cents > game.cashCents) throw new Error("Not enough pretend cash left.");
   const price = priceOn(series, gameDate(game));
   if (!price) throw new Error("There's no price for this company on this date yet.");
-  const units = cents / price.adj;
+  const lot = { date: gameDate(game), cents, units: cents / price.adj };
   const existing = game.holdings.find(h => h.ticker === company.ticker);
   if (!existing && game.holdings.length >= MAX_HOLDINGS) throw new Error("Your practice portfolio is full.");
+  if (existing && existing.lots.length >= MAX_LOTS) throw new Error("That's a lot of buys! Sell this one before buying more.");
   const holdings = existing
-    ? game.holdings.map(h => h === existing ? { ...h, investedCents: h.investedCents + cents, units: h.units + units } : h)
-    : [...game.holdings, { ticker: company.ticker, company: company.company.slice(0, 120), investedCents: cents, units }];
+    ? game.holdings.map(h => h === existing ? { ...h, lots: [...h.lots, lot] } : h)
+    : [...game.holdings, { ticker: company.ticker, company: company.company.slice(0, 120), lots: [lot] }];
   return { ...game, cashCents: game.cashCents - cents, holdings };
 }
 export function sellAll(game: Practice, ticker: string, series: Series | undefined): Practice {
@@ -103,7 +120,8 @@ function valid(value: unknown): value is Practice {
     && Number.isInteger(p.day) && p.day >= 0 && Number.isInteger(p.cashCents) && p.cashCents >= 0
     && Array.isArray(p.holdings) && p.holdings.length <= MAX_HOLDINGS
     && p.holdings.every(h => h && typeof h.ticker === "string" && typeof h.company === "string"
-      && Number.isInteger(h.investedCents) && h.investedCents > 0 && Number.isFinite(h.units) && h.units > 0));
+      && Array.isArray(h.lots) && h.lots.length > 0 && h.lots.length <= MAX_LOTS
+      && h.lots.every(l => l && /^\d{4}-\d{2}-\d{2}$/.test(l.date) && Number.isInteger(l.cents) && l.cents > 0 && Number.isFinite(l.units) && l.units > 0)));
 }
 /** The saved game, or a fresh one if nothing (or nothing valid) is saved. */
 export function readPractice(storage: Pick<Store, "getItem">, today = new Date()): Practice {

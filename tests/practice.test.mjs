@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newPractice, addWeekdays, gameDate, priceOn, moveOn, buy, sellAll, nextDay, canAdvance, summary, readPractice, savePractice, formatMoney, formatPct, START_CENTS } from '../lib/practice.ts';
+import { newPractice, addWeekdays, gameDate, priceOn, moveOn, buy, sellAll, nextDay, canAdvance, summary, holdingHistory, investedCents, readPractice, savePractice, formatMoney, formatPct, START_CENTS } from '../lib/practice.ts';
 
 const spotify = { ticker: 'SPOT', company: 'Spotify Technology' };
 // Real-looking closes: Mon Oct 6 .. Fri Oct 10, 2025 (no weekend rows)
@@ -43,8 +43,20 @@ test('repeat buys add up at each day\'s price', () => {
   let g = buy(game, spotify, 1000, SPOT);
   g = buy(nextDay(g), spotify, 1000, SPOT); // second $10 at $410
   assert.equal(g.holdings.length, 1);
-  assert.equal(g.holdings[0].investedCents, 2000);
+  assert.equal(investedCents(g.holdings[0]), 2000);
   assert.equal(summary(g, { SPOT }).investedValue, 2025); // first lot gained 2.5%
+});
+test('the chart history follows each trading day from the first buy, adding later buys when they happen', () => {
+  let g = buy(nextDay(game), spotify, 1000, SPOT);      // Oct 7 at 410
+  g = buy(nextDay(g), spotify, 500, SPOT);               // Oct 8 at 369
+  g = nextDay(nextDay(g));                                // Oct 10
+  const history = holdingHistory(g.holdings[0], SPOT, gameDate(g));
+  assert.deepEqual(history.map(p => p.date), ['2025-10-07', '2025-10-08', '2025-10-10'], 'no point for the closed day');
+  assert.deepEqual(history.map(p => p.investedCents), [1000, 1500, 1500]);
+  assert.equal(history[0].valueCents, 1000);
+  assert.equal(history[1].valueCents, Math.round((1000 / 410) * 369 + 500));
+  assert.equal(history[2].close, 405.9);
+  assert.equal(holdingHistory(g.holdings[0], SPOT, '2025-10-07').length, 1, 'never shows the future');
 });
 test('you cannot overspend, buy before prices exist, or replay past the latest close', () => {
   assert.throws(() => buy(game, spotify, 10001, SPOT), /Not enough/);
