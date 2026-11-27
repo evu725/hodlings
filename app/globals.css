@@ -13,6 +13,8 @@
   --sage-ink: #1f5c43;
   --faded: #6b584c;
   --rule: #ecdfd5;
+  /* One deep, muted accent for emphasis (headline line, main button); white on it is 6.2:1. */
+  --accent: #9a4a37;
 }
 
 @theme inline {
@@ -25,6 +27,7 @@
   --color-sage-ink: var(--sage-ink);
   --color-faded: var(--faded);
   --color-rule: var(--rule);
+  --color-accent: var(--accent);
   /* One friendly rounded font for all interface text; the serif stays for the logo and headings. */
   --font-sans: var(--font-nunito);
   --font-mono: var(--font-nunito);
@@ -49,7 +52,8 @@ body {
 
 /* Warm wash: cream at the top fading to soft blush at the bottom of the page. */
 .page-wash {
-  background: linear-gradient(180deg, var(--paper) 0%, var(--blush) 70%, var(--blush-deep) 100%);
+  /* Quiet wash: near-white at the top, a soft warm tint at the bottom, so cards and the mic stand out. */
+  background: linear-gradient(180deg, #fbf7f3 0%, #f7ece5 65%, #f3e4da 100%);
 }
 
 /* Scrolling symbol strip at the bottom of the page. The list is rendered twice so -50% loops seamlessly. */

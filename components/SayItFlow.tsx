@@ -70,7 +70,7 @@ export default function SayItFlow() {
           }`}
         >
           You already invest your time in these companies.{" "}
-          <span className="block italic">Now see which ones you can own.</span>
+          <span className="block italic text-accent">Now see which ones you can own.</span>
         </h1>
 
         {phase === "idle" && <figure className="hidden lg:col-start-1 lg:row-start-2 lg:mt-5 lg:block">
@@ -122,7 +122,7 @@ export default function SayItFlow() {
               <button
                 type="submit"
                 aria-label="Find companies"
-                className="shrink-0 rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-paper hover:bg-ink/85 disabled:opacity-30 sm:px-5"
+                className="shrink-0 rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5"
                 disabled={!discoveryText(typed, emailBrands)}
               >
                 <span aria-hidden="true" className="sm:hidden">→</span>
@@ -188,7 +188,7 @@ export default function SayItFlow() {
               <button
                 type="submit"
                 disabled={!discoveryText(transcript, emailBrands)}
-                className="rounded-full bg-ink px-6 py-3 text-sm font-semibold text-paper hover:bg-ink/85 disabled:opacity-40"
+                className="rounded-full bg-accent px-6 py-3 text-sm font-semibold text-white hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Find companies
               </button>
