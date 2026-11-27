@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { newPractice, addWeekdays, gameDate, priceOn, moveOn, buy, sellAll, nextDay, canAdvance, summary, readPractice, savePractice, formatMoney, formatPct, START_CENTS } from '../lib/practice.ts';
+
+const spotify = { ticker: 'SPOT', company: 'Spotify Technology' };
+// Real-looking closes: Mon Oct 6 .. Fri Oct 10, 2025 (no weekend rows)
+const SPOT = [
+  { date: '2025-10-06', close: 400, adj: 400 }, { date: '2025-10-07', close: 410, adj: 410 },
+  { date: '2025-10-08', close: 369, adj: 369 }, { date: '2025-10-10', close: 405.9, adj: 405.9 }, // Oct 9: market closed
+];
+const game = { startDate: '2025-10-06', day: 0, cashCents: START_CENTS, holdings: [] };
+
+test('weekdays skip Saturday and Sunday in both directions', () => {
+  assert.equal(addWeekdays('2025-10-10', 1), '2025-10-13'); // Fri -> Mon
+  assert.equal(addWeekdays('2025-10-13', -1), '2025-10-10');
+  assert.equal(addWeekdays('2025-10-06', 4), '2025-10-10');
+});
+test('a new game starts about three months back with $100', () => {
+  const g = newPractice(new Date('2026-11-26T12:00:00Z'));
+  assert.equal(g.cashCents, START_CENTS);
+  assert.ok(g.startDate < '2026-09-01' && g.startDate > '2026-08-15', g.startDate);
+});
+test('prices carry over closed days and moves are real day-over-day changes', () => {
+  assert.equal(priceOn(SPOT, '2025-10-09').close, 369);
+  assert.equal(priceOn(SPOT, '2025-10-01'), null);
+  assert.equal(moveOn(SPOT, '2025-10-07'), 410 / 400 - 1);
+  assert.equal(moveOn(SPOT, '2025-10-09'), null, 'market closed');
+  assert.equal(moveOn(SPOT, '2025-10-06'), null, 'no earlier day to compare');
+});
+test('buying at the real close, then replaying days, follows the real price', () => {
+  let g = buy(game, spotify, 1000, SPOT); // $10 at $400
+  assert.equal(g.cashCents, 9000);
+  g = nextDay(g); // Oct 7: 410 (+2.5%)
+  assert.equal(summary(g, { SPOT }).investedValue, 1025);
+  g = nextDay(g); // Oct 8: 369 (-10%)
+  assert.equal(gameDate(g), '2025-10-08');
+  assert.equal(summary(g, { SPOT }).investedValue, 923);
+  const sold = sellAll(g, 'SPOT', SPOT);
+  assert.equal(sold.cashCents, 9000 + 923);
+  assert.equal(summary(sold, { SPOT }).changeCents, -77);
+});
+test('repeat buys add up at each day\'s price', () => {
+  let g = buy(game, spotify, 1000, SPOT);
+  g = buy(nextDay(g), spotify, 1000, SPOT); // second $10 at $410
+  assert.equal(g.holdings.length, 1);
+  assert.equal(g.holdings[0].investedCents, 2000);
+  assert.equal(summary(g, { SPOT }).investedValue, 2025); // first lot gained 2.5%
+});
+test('you cannot overspend, buy before prices exist, or replay past the latest close', () => {
+  assert.throws(() => buy(game, spotify, 10001, SPOT), /Not enough/);
+  assert.throws(() => buy({ ...game, startDate: '2025-09-01' }, spotify, 500, SPOT), /no price/);
+  assert.equal(canAdvance({ ...game, day: 3 }, '2025-10-10'), true);
+  assert.equal(canAdvance({ ...game, day: 4 }, '2025-10-10'), false);
+});
+test('games survive reopening; broken or old saves start fresh', () => {
+  const values = new Map();
+  const store = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  const g = buy(game, spotify, 1000, SPOT);
+  savePractice(store, g);
+  assert.deepEqual(readPractice(store), g);
+  values.set('hodlings-practice-v2', '{not json');
+  assert.equal(readPractice(store).holdings.length, 0);
+  values.set('hodlings-practice-v2', JSON.stringify({ ...g, cashCents: -5 }));
+  assert.equal(readPractice(store).cashCents, START_CENTS);
+});
+test('money and percent format for beginners', () => {
+  assert.equal(formatMoney(1042), '$10.42');
+  assert.equal(formatMoney(-27), '−$0.27');
+  assert.equal(formatPct(0.042), '▲ +4.2%');
+  assert.equal(formatPct(-0.015), '▼ −1.5%');
+});

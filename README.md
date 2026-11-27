@@ -23,13 +23,13 @@ Press the mic and say something like *"I watch Netflix and shop at Costco."* hod
 1. **You talk or type.** You check what it heard before anything is sent.
 2. **It finds the companies.** Grok (an AI) matches brands to companies. If Grok is off, the app checks the live stock catalog and looks up who owns each brand on Wikidata, a free public database.
 3. **It checks the list.** Only companies in the real, live catalog show up, so you never see a made-up stock.
-4. **You see your results.** Save them on your device, or have them read aloud.
+4. **You see your results.** Save them on your device, have them read aloud, or practice buying with pretend money and replay what really happened to the price, day by day.
 
 **Optional: Gmail.** Connect Gmail and hodlings can spot brands in your receipts. It reads only the sender and subject line, never the email itself. You pick which brands to add, and the AI only sees the brand names you choose. [Details](docs/gmail.md)
 
 ## Built with
 
-Next.js · React · Tailwind CSS · True Markets · Wikidata · Grok (xAI) · ElevenLabs · Gmail API
+Next.js · React · Tailwind CSS · True Markets · Wikidata · Tiingo · Grok (xAI) · ElevenLabs · Gmail API
 
 ## Run it locally
 
@@ -48,6 +48,7 @@ Open <http://localhost:3000>. It works with no keys. Add these to `.env.local` f
 | `XAI_API_KEY`, `XAI_MODEL` | Smarter brand matching |
 | `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | Reading results aloud |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GMAIL_SESSION_KEY` | Gmail receipts ([setup](docs/gmail.md)) |
+| `TIINGO_API_KEY` | Practice trading with real past prices (free key from [Tiingo](https://www.tiingo.com)) |
 
 Voice works best in Chrome. To deploy, import the repo on [Vercel](https://vercel.com) and add the same keys there.
 

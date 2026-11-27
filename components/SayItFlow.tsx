@@ -278,7 +278,7 @@ export default function SayItFlow() {
       </main>
 
       <footer className="mx-auto mb-6 w-full max-w-3xl space-y-3 px-[clamp(1rem,4vw,3rem)] text-center font-mono text-xs text-faded">
-        <Link href="/saved" className="inline-block underline underline-offset-4">Saved discoveries</Link>
+        <p className="space-x-4"><Link href="/saved" className="underline underline-offset-4">Saved discoveries</Link><Link href="/practice" className="underline underline-offset-4">Practice portfolio</Link></p>
         {!!emailBrands.length && <p>{emailBrands.length} reviewed Gmail {emailBrands.length === 1 ? "brand" : "brands"} included. <button type="button" disabled={busy || listening} onClick={() => { changeEmailBrands([]); setReviewing(true); }} className="underline disabled:opacity-40">Clear</button></p>}
         {catalogSource && <p>{catalogSource === "live" ? "● Live True Markets catalog · refreshes every 60s" : catalogSource === "fallback" ? "Saved catalog · live connection unavailable" : "Catalog connection unavailable"}</p>}
         <p>Reviewed input may be sent to Grok, and words from it to Wikidata to look up brand owners. Educational discovery, not investment advice.</p>

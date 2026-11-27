@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { MatchedAsset } from "@/lib/types.frontend";
+import PracticeBuy from "./PracticeBuy";
 
 // Leads with what a beginner recognizes (company name, real ticker); the tokenized
 // version details (SPOTX, issuer, venue) live under "View details".
@@ -31,6 +32,8 @@ export default function AssetCard({ asset }: { asset: MatchedAsset }) {
 
       <p className="mt-4 text-sm">{asset.why}</p>
 
+      {asset.tradeable && <PracticeBuy ticker={asset.ticker} company={asset.company} />}
+
       <button
         type="button"
         onClick={() => setOpen(!open)}
@@ -59,13 +62,6 @@ export default function AssetCard({ asset }: { asset: MatchedAsset }) {
             <dt className="text-faded">Asset ID</dt>
             <dd className="break-all">{asset.assetId}</dd>
           </dl>
-          <button
-            type="button"
-            disabled
-            className="mt-3 w-full cursor-not-allowed rounded-sm border border-ink/30 py-2 font-mono text-xs uppercase tracking-widest text-faded"
-          >
-            Trade · Demo mode
-          </button>
         </div>
       )}
     </article>
