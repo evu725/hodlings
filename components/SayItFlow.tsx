@@ -12,7 +12,7 @@ import { discoveryText } from "@/lib/discovery";
 import { toFrontendMatch } from "@/lib/frontend-adapter";
 
 type Phase = "idle" | "listening" | "review" | "loading" | "results";
-const EXAMPLES = ["I play Roblox and watch Netflix", "I shop at Lululemon and use Instagram"];
+const EXAMPLES = ["Roblox and Netflix", "Lululemon and Instagram"];
 const MIC_HINTS: Record<Phase, string> = {
   idle: "Tap and tell me what you use", listening: "Listening… tap to stop",
   review: "Check what I heard, then find companies.", loading: "Finding the companies…", results: "",
@@ -48,7 +48,7 @@ export default function SayItFlow() {
   function startOver() { if (busy || listening) return; reset(); setReviewing(false); }
   return (
     <div className="page-wash flex min-h-dvh flex-col">
-      <header className="flex w-full items-center justify-center px-[clamp(1rem,4vw,3rem)] py-[clamp(0.75rem,2.5vh,1.5rem)]">
+      <header className="flex w-full items-center justify-center px-[clamp(1rem,4vw,3rem)] py-[clamp(0.5rem,2vh,1.25rem)]">
         <button
           type="button"
           onClick={startOver}
@@ -61,14 +61,14 @@ export default function SayItFlow() {
       </header>
 
       <main
-        className={`mx-auto flex w-full max-w-6xl flex-1 flex-col items-center px-[clamp(1rem,4vw,3rem)] py-[2vh] text-center ${
+        className={`mx-auto flex w-full max-w-6xl flex-1 flex-col items-center px-[clamp(1rem,4vw,3rem)] py-[1vh] text-center ${
           phase === "idle" ? "justify-center" : ""
         }`}
       >
         <h1
           className={`max-w-5xl text-balance font-serif leading-[1.05] transition-all duration-500 ${
             phase === "idle"
-              ? "text-[clamp(2rem,min(7vw,6.5vh),4.75rem)]"
+              ? "text-[clamp(1.75rem,min(6vw,5.2vh),3.5rem)]"
               : "text-3xl sm:text-4xl"
           }`}
         >
@@ -76,12 +76,12 @@ export default function SayItFlow() {
           <span className="block italic">Now see which ones you can own.</span>
         </h1>
 
-        {phase === "idle" && <p className="mt-4 max-w-xl text-balance text-lg text-faded">
-          Tell us the apps and stores you use. We&rsquo;ll show you the companies behind them, and you can practice investing with $100 (not real money).
+        {phase === "idle" && <p className="mt-[clamp(0.5rem,1.5vh,1rem)] max-w-xl text-balance text-base text-faded">
+          Tell us the apps and stores you use. We&rsquo;ll show you the companies behind them.
         </p>}
 
-        {phase !== "results" && (<div className="mt-8 flex w-full max-w-xl flex-col items-center rounded-3xl bg-card px-6 py-8 shadow-[0_10px_40px_rgb(63_46_39/0.08)] sm:px-10">
-          <div className="mt-[14px] flex flex-col items-center gap-[calc(1vh+14px)]">
+        {phase !== "results" && (<div className="mt-[clamp(1rem,3vh,2rem)] flex w-full max-w-xl flex-col items-center rounded-3xl bg-card px-6 py-[clamp(1rem,2.5vh,2rem)] shadow-[0_10px_40px_rgb(63_46_39/0.08)] sm:px-10">
+          <div className="mt-[14px] flex flex-col items-center gap-[calc(0.5vh+12px)]">
             {/* The extra 14px above and below leaves room for the mic's outer ring. */}
             <MicButton
               listening={phase === "listening"}
@@ -98,7 +98,7 @@ export default function SayItFlow() {
         {phase === "idle" && (
           <>
             <form
-              className="mt-6 flex w-full items-center gap-2 rounded-full border border-rule bg-paper p-1.5 pl-5 focus-within:border-ink/40"
+              className="mt-[clamp(0.75rem,2vh,1.5rem)] flex w-full items-center gap-2 rounded-full border border-rule bg-paper p-1.5 pl-5 focus-within:border-ink/40"
               onSubmit={(e) => {
                 e.preventDefault();
                 findStocks(typed);
@@ -126,7 +126,7 @@ export default function SayItFlow() {
               </button>
             </form>
 
-            <div className="mt-6 flex w-full flex-col items-center gap-2">
+            <div className="mt-[clamp(0.75rem,2vh,1.5rem)] flex w-full flex-col items-center gap-2">
               <span className="text-sm text-faded">
                 Not sure what to say? Try one:
               </span>
@@ -218,14 +218,9 @@ export default function SayItFlow() {
 
         </div>)}
 
-        {phase === "idle" && <ol className="mt-10 grid w-full max-w-3xl gap-4 text-left sm:grid-cols-3">
-          {[
-            ["Tell us what you use", "Say or type the apps, games and stores in your life."],
-            ["See who owns them", "We find the company behind each brand, like Instagram → Meta."],
-            ["Practice with $100", "Buy a piece with $100 that isn't real money, then watch what really happened."],
-          ].map(([title, body], i) => <li key={title} className="rounded-3xl bg-card/70 p-5">
-            <p className="text-sm font-semibold"><span className="mr-2 inline-grid size-7 place-items-center rounded-full bg-blush text-sm">{i + 1}</span>{title}</p>
-            <p className="mt-2 text-sm text-faded">{body}</p>
+        {phase === "idle" && <ol aria-label="How it works" className="mt-[clamp(0.75rem,2vh,1.75rem)] flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-sm text-faded">
+          {["Tell us what you use", "See who owns it", "Practice with $100 (not real money)"].map((step, i) => <li key={step} className="flex items-center gap-2">
+            <span aria-hidden="true" className="inline-grid size-6 place-items-center rounded-full bg-card text-xs font-semibold text-ink">{i + 1}</span>{step}
           </li>)}
         </ol>}
 
@@ -272,10 +267,13 @@ export default function SayItFlow() {
         )}
       </main>
 
-      <footer className="mx-auto mb-8 mt-10 w-full max-w-3xl space-y-3 px-[clamp(1rem,4vw,3rem)] pb-16 text-center text-xs text-faded sm:pb-0">
+      <footer className="mx-auto mb-3 mt-[clamp(0.75rem,2vh,2rem)] w-full max-w-3xl space-y-1.5 px-[clamp(1rem,4vw,3rem)] text-center text-xs text-faded">
         <p className="space-x-4"><Link href="/saved" className="underline underline-offset-4">Saved discoveries</Link><Link href="/practice" className="underline underline-offset-4">Practice portfolio</Link></p>
         {!!emailBrands.length && <p>{emailBrands.length} reviewed Gmail {emailBrands.length === 1 ? "brand" : "brands"} included. <button type="button" disabled={busy || listening} onClick={() => { changeEmailBrands([]); setReviewing(true); }} className="underline disabled:opacity-40">Clear</button></p>}
-        <p>For learning only, not investment advice. Voice uses your browser&rsquo;s speech service, and brand names may be looked up with Grok or Wikidata.</p>
+        <details className="mx-auto max-w-xl pr-14 sm:pr-0">
+          <summary className="cursor-pointer list-none">For learning only, not investment advice · <span className="underline underline-offset-4">How we use your words</span></summary>
+          <p className="mt-2">Voice uses your browser&rsquo;s speech service, and only starts when you tap the mic. Brand names you say or type may be looked up with Grok or Wikidata to find who owns them.</p>
+        </details>
       </footer>
       <GmailFloatingButton disabled={busy || listening} onNavigate={saveDraft} />
     </div>

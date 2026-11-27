@@ -7,10 +7,10 @@ export default function GmailFloatingButton({ disabled, onNavigate }: { disabled
   const dialog = useRef<HTMLDialogElement>(null);
   return <>
     <button type="button" disabled={disabled} onClick={() => dialog.current?.showModal()}
-      aria-haspopup="dialog" aria-controls="gmail-introduction"
-      className="fixed bottom-5 right-4 z-40 flex items-center gap-2 rounded-full border border-rule bg-ink px-5 py-3 font-mono text-sm text-paper shadow-lg transition-transform hover:-translate-y-1 disabled:opacity-40 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:hover:-translate-y-[55%]">
+      aria-haspopup="dialog" aria-controls="gmail-introduction" aria-label="Add brands from Gmail"
+      className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full border border-rule bg-ink p-3 text-sm text-paper shadow-lg transition-transform hover:-translate-y-1 disabled:opacity-40 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:px-5 sm:hover:-translate-y-[55%]">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-5"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 6 9 7 9-7" /></svg>
-      Gmail +
+      <span aria-hidden="true" className="hidden sm:inline">Gmail +</span>
     </button>
     <dialog ref={dialog} id="gmail-introduction" aria-labelledby="gmail-intro-title"
       onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}
